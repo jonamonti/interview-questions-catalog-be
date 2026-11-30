@@ -4,7 +4,7 @@ Express + TypeScript API for the interview questions catalog.
 
 ## Prerequisites
 
-- Node.js 22+
+- Node.js 22 (`engines` in `package.json`; CI and the host use the same major version, so production runs what the tests run)
 - npm
 - Docker with the Compose plugin (for the local database)
 
