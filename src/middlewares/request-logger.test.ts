@@ -8,11 +8,16 @@ jest.mock("../config", () => ({
   },
 }));
 
-const run = () => {
+const run = (headers: Record<string, string> = {}) => {
   const res = Object.assign(new EventEmitter(), { statusCode: 200 });
   const next = jest.fn();
   requestLogger(
-    { method: "GET", originalUrl: "/api/x" } as never,
+    {
+      method: "GET",
+      originalUrl: "/api/x",
+      ip: "203.0.113.7",
+      headers,
+    } as never,
     res as never,
     next,
   );
@@ -23,7 +28,7 @@ const run = () => {
 beforeEach(() => jest.clearAllMocks());
 
 describe("requestLogger", () => {
-  it("logs the method, url, status and duration when the response finishes", () => {
+  it("logs the method, url, status, duration and client address when the response finishes", () => {
     // ARRANGE
     mockNodeEnv = "development";
     const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
@@ -34,7 +39,24 @@ describe("requestLogger", () => {
     // ASSERT
     expect(next).toHaveBeenCalledWith();
     expect(log).toHaveBeenCalledWith(
-      expect.stringMatching(/^GET \/api\/x 200 \d+ms$/),
+      expect.stringMatching(
+        /^GET \/api\/x 200 \d+ms ip=203\.0\.113\.7 xff=""$/,
+      ),
+    );
+    log.mockRestore();
+  });
+
+  it("logs the X-Forwarded-For chain when there is one", () => {
+    // ARRANGE
+    mockNodeEnv = "development";
+    const log = jest.spyOn(console, "log").mockImplementation(() => undefined);
+
+    // ACT
+    run({ "x-forwarded-for": "198.51.100.1, 203.0.113.7" });
+
+    // ASSERT
+    expect(log).toHaveBeenCalledWith(
+      expect.stringContaining('xff="198.51.100.1, 203.0.113.7"'),
     );
     log.mockRestore();
   });
