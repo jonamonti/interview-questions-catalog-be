@@ -220,4 +220,9 @@ instances, give the limiters a shared `store` (for example Redis).
 Behind a reverse proxy, set `TRUST_PROXY` to the number of proxies in front of
 the API (0 when clients connect directly). Without it, every visitor would
 share the proxy's address, and with too high a number a client could fake its
-address with `X-Forwarded-For`. Check it on the real host (INT-52).
+address with `X-Forwarded-For`.
+
+On Render it is `3`: Cloudflare and Render's own proxy sit in front of the app,
+and Express also skips the app's own connection. Every access log line ends with
+`ip=` (the address the limits use) and `xff=` (the whole chain); after any
+change of host or proxy, check that `ip` is the first address of `xff`.
