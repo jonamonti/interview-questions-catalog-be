@@ -19,6 +19,7 @@ const query = {
   tags: ["js"],
   match: "all" as const,
   q: "closure",
+  difficulty: ["hard" as const],
 };
 
 beforeEach(() => jest.clearAllMocks());
@@ -33,7 +34,12 @@ describe("listQuestionsService", () => {
     await listQuestionsService(query);
 
     // ASSERT
-    const filter = { tags: ["js"], match: "all", q: "closure" };
+    const filter = {
+      tags: ["js"],
+      match: "all",
+      q: "closure",
+      difficulty: ["hard"],
+    };
     expect(findQuestions).toHaveBeenCalledWith({ skip: 10, take: 5, filter });
     expect(countQuestions).toHaveBeenCalledWith(filter);
   });

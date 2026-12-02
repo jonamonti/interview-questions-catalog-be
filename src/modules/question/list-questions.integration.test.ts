@@ -361,3 +361,84 @@ describe("GET /api/questions - text search", () => {
     expect(response.body.error.details[0].path).toBe("q");
   });
 });
+
+describe("GET /api/questions - difficulty filter", () => {
+  beforeEach(async () => {
+    await seedQuestion({
+      title: "Easy one",
+      difficulty: "easy",
+      tags: ["javascript"],
+    });
+    await seedQuestion({
+      title: "Medium one",
+      difficulty: "medium",
+      tags: ["javascript"],
+    });
+    await seedQuestion({
+      title: "Hard one",
+      difficulty: "hard",
+      tags: ["sql"],
+    });
+  });
+
+  it("returns only the questions of one level", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ difficulty: "hard" });
+
+    // ASSERT
+    expect(titlesOf(response.body)).toEqual(["Hard one"]);
+  });
+
+  it("returns the questions of several levels", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ difficulty: "easy,medium" });
+
+    // ASSERT
+    expect(titlesOf(response.body)).toEqual(["Medium one", "Easy one"]);
+    expect(response.body.data.pagination.total).toBe(2);
+  });
+
+  it("combines with tags and the search", async () => {
+    // ACT
+    const withTag = await request(app)
+      .get("/api/questions")
+      .query({ difficulty: "easy,hard", tags: "javascript" });
+    const withSearch = await request(app)
+      .get("/api/questions")
+      .query({ difficulty: "easy,medium", q: "medium" });
+
+    // ASSERT
+    expect(titlesOf(withTag.body)).toEqual(["Easy one"]);
+    expect(titlesOf(withSearch.body)).toEqual(["Medium one"]);
+  });
+
+  it("reports pagination for the filtered set", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ difficulty: "easy,medium", limit: 1 });
+
+    // ASSERT
+    expect(response.body.data.pagination).toEqual({
+      page: 1,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
+  });
+
+  it("rejects an unknown level with a validation error", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ difficulty: "impossible" });
+
+    // ASSERT
+    expect(response.status).toBe(400);
+    expect(response.body.error.details[0].path).toBe("difficulty.0");
+  });
+});

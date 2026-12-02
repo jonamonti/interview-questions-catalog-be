@@ -16,7 +16,7 @@ jest.mock("../../../db", () => ({
 }));
 
 const paging = { skip: 10, take: 5 };
-const noFilter = { tags: [], match: "any" as const };
+const noFilter = { tags: [], match: "any" as const, difficulty: [] };
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -45,7 +45,7 @@ describe("findQuestions", () => {
     // ACT
     await findQuestions({
       ...paging,
-      filter: { tags: ["js", "react"], match: "any" },
+      filter: { ...noFilter, tags: ["js", "react"] },
     });
 
     // ASSERT
@@ -65,7 +65,7 @@ describe("findQuestions", () => {
     // ACT
     await findQuestions({
       ...paging,
-      filter: { tags: ["js", "react"], match: "all" },
+      filter: { ...noFilter, tags: ["js", "react"], match: "all" },
     });
 
     // ASSERT
@@ -79,6 +79,47 @@ describe("findQuestions", () => {
         },
       }),
     );
+  });
+});
+
+describe("difficulty filter", () => {
+  it("matches any of the levels, converted to the database values", async () => {
+    // ARRANGE
+    jest.mocked(prisma.question.findMany).mockResolvedValue([] as never);
+
+    // ACT
+    await findQuestions({
+      ...paging,
+      filter: { ...noFilter, difficulty: ["easy", "hard"] },
+    });
+
+    // ASSERT
+    expect(prisma.question.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { difficulty: { in: ["EASY", "HARD"] } },
+      }),
+    );
+  });
+
+  it("combines with the search and the tags", async () => {
+    // ARRANGE
+    jest.mocked(prisma.question.findMany).mockResolvedValue([] as never);
+
+    // ACT
+    await findQuestions({
+      ...paging,
+      filter: { tags: ["js"], match: "any", q: "x", difficulty: ["medium"] },
+    });
+
+    // ASSERT
+    const { where } = jest.mocked(prisma.question.findMany).mock.calls[0][0]!;
+    expect(where).toEqual({
+      AND: [
+        { difficulty: { in: ["MEDIUM"] } },
+        expect.objectContaining({ OR: expect.any(Array) }),
+        { questionTags: { some: { tag: { slug: { in: ["js"] } } } } },
+      ],
+    });
   });
 });
 
@@ -130,7 +171,7 @@ describe("text search", () => {
     // ACT
     await findQuestions({
       ...paging,
-      filter: { tags: ["js"], match: "any", q: "closure" },
+      filter: { tags: ["js"], match: "any", q: "closure", difficulty: [] },
     });
 
     // ASSERT
@@ -153,7 +194,11 @@ describe("countQuestions", () => {
     jest.mocked(prisma.question.count).mockResolvedValue(3);
 
     // ACT
-    const total = await countQuestions({ tags: ["js"], match: "any" });
+    const total = await countQuestions({
+      tags: ["js"],
+      match: "any",
+      difficulty: [],
+    });
 
     // ASSERT
     expect(total).toBe(3);

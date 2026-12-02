@@ -5,6 +5,7 @@ import {
   successResponseSchema,
 } from "../common/schemas/api-response.schema";
 import { healthResponseSchema } from "../modules/health/schemas/health-response.schema";
+import { difficultyListResponseSchema } from "../modules/difficulty/schemas/difficulty-list-response.schema";
 import { tagListResponseSchema } from "../modules/tag/schemas/tag-list-response.schema";
 import { createQuestionSchema } from "../modules/question/schemas/create-question.schema";
 import { questionIdParamsSchema } from "../modules/question/schemas/question-id-params.schema";
@@ -185,6 +186,26 @@ export const openApiDocument = createDocument({
             description: "Every tag in use",
             content: json(
               successResponseSchema("ListTagsResponse", tagListResponseSchema),
+            ),
+          },
+          "429": tooManyRequests,
+          "500": serverError,
+        },
+      },
+    },
+    "/api/difficulties": {
+      get: {
+        tags: ["Difficulties"],
+        summary:
+          "Number of questions per difficulty: always easy, medium and hard, with 0 for an empty level",
+        responses: {
+          "200": {
+            description: "The three levels with their question counts",
+            content: json(
+              successResponseSchema(
+                "ListDifficultiesResponse",
+                difficultyListResponseSchema,
+              ),
             ),
           },
           "429": tooManyRequests,
