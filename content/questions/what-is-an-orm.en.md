@@ -2,6 +2,7 @@
 slug: what-is-an-orm
 language: en
 title: What is an ORM?
+label: ORM
 difficulty: easy
 tags: [database, orm, sql]
 verified: 2026-12-02

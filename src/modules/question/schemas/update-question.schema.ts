@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   questionAnswerSchema,
+  questionLabelSchema,
   questionTagsSchema,
   questionTitleSchema,
 } from "./create-question.schema";
@@ -10,6 +11,9 @@ export const updateQuestionSchema = z
   .object({
     title: questionTitleSchema.optional(),
     answer: questionAnswerSchema.optional(),
+    label: questionLabelSchema.nullable().optional().meta({
+      description: "Send `null` to remove the label",
+    }),
     difficulty: z.enum(apiDifficulty).optional(),
     tags: questionTagsSchema.optional(),
   })

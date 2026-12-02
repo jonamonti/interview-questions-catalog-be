@@ -442,3 +442,21 @@ describe("GET /api/questions - difficulty filter", () => {
     expect(response.body.error.details[0].path).toBe("difficulty.0");
   });
 });
+
+describe("label in the responses", () => {
+  it("appears in the list and in the detail, null when missing", async () => {
+    // ARRANGE
+    const labelled = await seedQuestion({ title: "A", label: "Closures" });
+    await seedQuestion({ title: "B" });
+
+    // ACT
+    const list = await request(app).get("/api/questions");
+    const detail = await request(app).get(`/api/questions/${labelled.id}`);
+
+    // ASSERT
+    expect(
+      list.body.data.list.map((q: { label: string | null }) => q.label),
+    ).toEqual([null, "Closures"]);
+    expect(detail.body.data.label).toBe("Closures");
+  });
+});

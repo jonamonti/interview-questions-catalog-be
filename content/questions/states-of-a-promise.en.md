@@ -2,6 +2,7 @@
 slug: states-of-a-promise
 language: en
 title: What are the states of a promise?
+label: Promise states
 difficulty: easy
 tags: [javascript, promise, asynchronous]
 verified: 2026-12-02

@@ -26,13 +26,14 @@ export type QuestionWithTags = Prisma.QuestionGetPayload<{
 }>;
 
 export const createQuestion = (
-  { title, answer, difficulty, tags }: CreateQuestionRequest,
+  { title, answer, label, difficulty, tags }: CreateQuestionRequest,
   tx?: Prisma.TransactionClient,
 ) =>
   (tx ?? prisma).question.create({
     data: {
       title,
       answer,
+      label,
       difficulty: toDbDifficulty(difficulty),
       questionTags: {
         create: tags.map(tagToLink),
@@ -43,7 +44,7 @@ export const createQuestion = (
 
 export const updateQuestion = (
   id: number,
-  { title, answer, difficulty, tags }: UpdateQuestionRequest,
+  { title, answer, label, difficulty, tags }: UpdateQuestionRequest,
   tx?: Prisma.TransactionClient,
 ) =>
   (tx ?? prisma).question.update({
@@ -51,6 +52,7 @@ export const updateQuestion = (
     data: {
       title,
       answer,
+      label,
       difficulty: difficulty && toDbDifficulty(difficulty),
       ...(tags && {
         questionTags: { deleteMany: {}, create: tags.map(tagToLink) },

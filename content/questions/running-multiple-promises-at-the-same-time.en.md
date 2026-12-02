@@ -2,6 +2,7 @@
 slug: running-multiple-promises-at-the-same-time
 language: en
 title: How can you run multiple promises at the same time?
+label: Parallel promises
 difficulty: medium
 tags: [javascript, promise, concurrency]
 verified: 2026-12-02

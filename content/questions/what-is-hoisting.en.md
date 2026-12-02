@@ -2,6 +2,7 @@
 slug: what-is-hoisting
 language: en
 title: What is hoisting?
+label: Hoisting
 difficulty: medium
 tags: [javascript, hoisting, scope]
 verified: 2026-12-02

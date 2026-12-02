@@ -2,6 +2,7 @@
 slug: core-modules-in-nodejs
 language: en
 title: What are the core modules that Node.js provides?
+label: Core modules
 difficulty: medium
 tags: [node, module, standard-library]
 verified: 2026-12-02

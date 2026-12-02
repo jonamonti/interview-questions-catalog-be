@@ -2,6 +2,7 @@
 slug: promise-all-when-one-promise-fails
 language: en
 title: In Promise.all, what happens if one promise fails?
+label: Promise.all fails
 difficulty: medium
 tags: [javascript, promise, error-handling]
 verified: 2026-12-02

@@ -24,6 +24,7 @@ const existing = (
   id,
   title,
   answer: "An answer.",
+  label: null,
   difficulty: "easy",
   tags: [{ slug: "closure" }, { slug: "javascript" }],
   ...overrides,
@@ -69,6 +70,27 @@ describe("planSync", () => {
 
     // ASSERT
     expect(plan.unchanged).toEqual(["Q?"]);
+  });
+
+  it("detects an added, changed or removed label", () => {
+    // ACT
+    const added = planSync(
+      [wanted("Q?", { label: "Closures" })],
+      [existing(1, "Q?")],
+    );
+    const removed = planSync(
+      [wanted("Q?")],
+      [existing(1, "Q?", { label: "Closures" })],
+    );
+    const same = planSync(
+      [wanted("Q?", { label: "Closures" })],
+      [existing(1, "Q?", { label: "Closures" })],
+    );
+
+    // ASSERT
+    expect(added.update).toHaveLength(1);
+    expect(removed.update).toHaveLength(1);
+    expect(same.unchanged).toEqual(["Q?"]);
   });
 
   it("detects a changed difficulty or tag set", () => {
@@ -134,6 +156,7 @@ describe("applySyncPlan", () => {
         headers: expect.objectContaining({ "x-api-key": apiKey }),
         body: JSON.stringify({
           answer: "New.",
+          label: null,
           difficulty: "easy",
           tags: ["javascript", "closure"],
         }),

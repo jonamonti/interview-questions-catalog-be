@@ -11,6 +11,17 @@ const tagNameSchema = z
   .refine((name) => toSlug(name) !== "", "Tag must contain letters or numbers");
 
 export const questionTitleSchema = z.string().trim().min(1).max(200);
+export const QUESTION_LABEL_MAX_LENGTH = 20;
+export const questionLabelSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(QUESTION_LABEL_MAX_LENGTH)
+  .meta({
+    description:
+      "Optional short word or two for the tiles of the All questions grid, e.g. `Event loop`. Up to 20 characters",
+    example: "Event loop",
+  });
 export const questionAnswerSchema = z.string().trim().min(1).max(20000);
 export const questionTagsSchema = z
   .array(tagNameSchema)
@@ -21,6 +32,7 @@ export const createQuestionSchema = z
   .object({
     title: questionTitleSchema,
     answer: questionAnswerSchema,
+    label: questionLabelSchema.optional(),
     difficulty: z.enum(apiDifficulty),
     tags: questionTagsSchema.default([]),
   })

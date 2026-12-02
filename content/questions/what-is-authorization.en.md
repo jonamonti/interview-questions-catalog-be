@@ -2,6 +2,7 @@
 slug: what-is-authorization
 language: en
 title: What is authorization?
+label: Authorization
 difficulty: easy
 tags: [security, authorization]
 verified: 2026-12-02

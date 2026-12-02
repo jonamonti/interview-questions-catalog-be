@@ -244,3 +244,40 @@ describe("POST /api/questions - request limits", () => {
     expect(await prisma.question.count()).toBe(0);
   });
 });
+
+describe("POST /api/questions - label", () => {
+  it("stores and returns the label", async () => {
+    // ACT
+    const response = await request(app)
+      .post("/api/questions")
+      .set("x-api-key", API_KEY)
+      .send({ ...validBody, label: "Closures" });
+
+    // ASSERT
+    expect(response.status).toBe(201);
+    expect(response.body.data.label).toBe("Closures");
+  });
+
+  it("returns a null label when none is sent", async () => {
+    // ACT
+    const response = await request(app)
+      .post("/api/questions")
+      .set("x-api-key", API_KEY)
+      .send(validBody);
+
+    // ASSERT
+    expect(response.body.data.label).toBeNull();
+  });
+
+  it("rejects a label of more than 20 characters", async () => {
+    // ACT
+    const response = await request(app)
+      .post("/api/questions")
+      .set("x-api-key", API_KEY)
+      .send({ ...validBody, label: "a".repeat(21) });
+
+    // ASSERT
+    expect(response.status).toBe(400);
+    expect(response.body.error.details[0].path).toBe("label");
+  });
+});

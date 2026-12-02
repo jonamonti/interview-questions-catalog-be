@@ -2,6 +2,7 @@
 slug: promise-methods-other-than-all
 language: en
 title: Explain the other methods of Promise, besides Promise.all
+label: Promise methods
 difficulty: medium
 tags: [javascript, promise, asynchronous]
 verified: 2026-12-02

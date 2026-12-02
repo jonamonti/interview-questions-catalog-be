@@ -2,6 +2,7 @@
 slug: differences-between-let-const-and-var
 language: en
 title: Explain the differences between let, const and var
+label: let, const, var
 difficulty: medium
 tags: [javascript, scope, hoisting]
 verified: 2026-12-02

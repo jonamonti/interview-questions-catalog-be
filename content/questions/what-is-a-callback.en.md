@@ -2,6 +2,7 @@
 slug: what-is-a-callback
 language: en
 title: What is a callback?
+label: Callbacks
 difficulty: easy
 tags: [javascript, callback, asynchronous]
 verified: 2026-12-02

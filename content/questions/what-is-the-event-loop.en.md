@@ -2,6 +2,7 @@
 slug: what-is-the-event-loop
 language: en
 title: What is the event loop?
+label: Event loop
 difficulty: hard
 tags: [javascript, node, event-loop, asynchronous]
 verified: 2026-12-02

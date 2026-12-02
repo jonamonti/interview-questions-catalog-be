@@ -12,6 +12,7 @@ export const formatQuestion = (
     id: question.id,
     title: question.title,
     answer: question.answer,
+    label: question.label,
     lead,
     body,
     preview: makePreview(lead),

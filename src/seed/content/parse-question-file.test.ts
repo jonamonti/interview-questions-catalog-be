@@ -38,6 +38,27 @@ describe("parseQuestionFile", () => {
     });
   });
 
+  it("reads the optional label", () => {
+    // ACT
+    const { question } = parseQuestionFile(
+      "what-is-a-closure.en.md",
+      file({ label: "Closures" }),
+    );
+
+    // ASSERT
+    expect(question.label).toBe("Closures");
+  });
+
+  it("rejects a label that is too long", () => {
+    // ACT & ASSERT
+    expect(() =>
+      parseQuestionFile(
+        "what-is-a-closure.en.md",
+        file({ label: "a".repeat(21) }),
+      ),
+    ).toThrow("label");
+  });
+
   it("keeps colons and quotes in the title", () => {
     // ARRANGE
     const title = 'What is "callback hell": the pyramid?';

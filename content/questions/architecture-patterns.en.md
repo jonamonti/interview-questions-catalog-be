@@ -2,6 +2,7 @@
 slug: architecture-patterns
 language: en
 title: What do you know about architecture patterns?
+label: Architecture
 difficulty: medium
 tags: [software-design, architecture, system-design]
 verified: 2026-12-02

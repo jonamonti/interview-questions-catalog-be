@@ -2,6 +2,7 @@
 slug: primitive-data-types-in-javascript
 language: en
 title: What are the primitive data types in JavaScript?
+label: Primitives
 difficulty: easy
 tags: [javascript, data-type, primitive]
 verified: 2026-12-02

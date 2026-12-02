@@ -2,6 +2,7 @@
 slug: what-is-an-odm
 language: en
 title: What is an ODM?
+label: ODM
 difficulty: easy
 tags: [database, odm, mongodb]
 verified: 2026-12-02

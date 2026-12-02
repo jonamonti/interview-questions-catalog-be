@@ -2,6 +2,7 @@
 slug: which-sql-joins-do-you-know
 language: en
 title: Which SQL joins do you know?
+label: Joins
 difficulty: medium
 tags: [database, sql, join]
 verified: 2026-12-02
