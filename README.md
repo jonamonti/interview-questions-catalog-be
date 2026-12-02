@@ -98,6 +98,55 @@ only talks to `http://localhost:$PORT` and refuses to run with
 `NODE_ENV=production`. To remove the dummy data, delete the questions whose
 title starts with `[DUMMY]` (Prisma Studio: `npm run db:studio`).
 
+### The real questions
+
+The real questions live in `content/questions/`, one Markdown file per question
+and language (`<slug>.en.md`). A file starts with a header, then the answer
+(the first paragraph is the lead, shown on the card; references go in a
+`## References` list at the end):
+
+```markdown
+---
+slug: what-is-a-closure
+language: en
+title: What is a closure?
+difficulty: medium
+tags: [javascript, closure, scope]
+verified: 2026-12-02
+---
+
+A closure is a function bundled with the variables of the scope where it was
+created. ...
+```
+
+`npm run content:load` reads those files, checks them with the same schema the
+API uses, compares them with the questions the API already has (the title
+identifies a question) and shows a plan: what it would create, update or leave.
+It writes nothing until you add `--apply`:
+
+```bash
+npm run content:load                      # plan for the local API
+npm run content:load -- --apply           # create and update the questions
+npm run content:load -- --url https://<api-host> --apply
+```
+
+For a remote API the key comes from `LOAD_API_KEY`, typed so that it stays out
+of files and shell history, and the address must use `https`:
+
+```bash
+read -s LOAD_API_KEY; export LOAD_API_KEY   # paste the key, press Enter
+npm run content:load -- --url https://<api-host>          # plan
+npm run content:load -- --url https://<api-host> --apply  # write
+unset LOAD_API_KEY
+```
+
+Editing a file and running it again updates that question. The API limits
+writes per minute, so a long load waits for the time the API asks for and then
+continues. The files are also checked by the test suite (`npm test`), so a
+broken file fails the pull request that adds it. Spanish and Portuguese files
+(`<slug>.es.md`, `<slug>.pt.md`) are planned in INT-58; `--lang` chooses which
+language to load.
+
 ## Tests
 
 `npm test` runs the whole suite (unit tests with mocks and integration tests
