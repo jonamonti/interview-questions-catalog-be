@@ -242,3 +242,122 @@ describe("GET /api/questions - tag filtering", () => {
     expect(response.body.error.details[0].path).toBe("tags");
   });
 });
+
+describe("GET /api/questions - text search", () => {
+  beforeEach(async () => {
+    await seedQuestion({
+      title: "What is a Closure?",
+      answer: "A function that keeps its scope.",
+      tags: ["javascript"],
+    });
+    await seedQuestion({
+      title: "How does Promise.all work?",
+      answer: "It rejects as soon as one promise fails.",
+      tags: ["javascript", "promise"],
+    });
+    await seedQuestion({
+      title: "What is a primary key?",
+      answer: "A column that identifies a row. 100% unique, no_nulls.",
+      tags: ["sql"],
+    });
+  });
+
+  it("matches the title, ignoring case", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ q: "CLOSURE" });
+
+    // ASSERT
+    expect(titlesOf(response.body)).toEqual(["What is a Closure?"]);
+  });
+
+  it("matches words in the answer", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ q: "rejects" });
+
+    // ASSERT
+    expect(titlesOf(response.body)).toEqual(["How does Promise.all work?"]);
+  });
+
+  it("requires every word, in any order and in either field", async () => {
+    // ACT
+    const both = await request(app)
+      .get("/api/questions")
+      .query({ q: "fails promise.all" });
+    const missing = await request(app)
+      .get("/api/questions")
+      .query({ q: "promise closure" });
+
+    // ASSERT
+    expect(titlesOf(both.body)).toEqual(["How does Promise.all work?"]);
+    expect(titlesOf(missing.body)).toEqual([]);
+  });
+
+  it("treats % and _ as plain characters", async () => {
+    // ACT
+    const percent = await request(app).get("/api/questions").query({ q: "%" });
+    const underscore = await request(app)
+      .get("/api/questions")
+      .query({ q: "no_nulls" });
+    const wildcard = await request(app)
+      .get("/api/questions")
+      .query({ q: "no_nu_ls" });
+
+    // ASSERT
+    expect(titlesOf(percent.body)).toEqual(["What is a primary key?"]);
+    expect(titlesOf(underscore.body)).toEqual(["What is a primary key?"]);
+    expect(titlesOf(wildcard.body)).toEqual([]);
+  });
+
+  it("combines with tags and match", async () => {
+    // ACT
+    const matching = await request(app)
+      .get("/api/questions")
+      .query({ q: "what", tags: "javascript" });
+    const none = await request(app)
+      .get("/api/questions")
+      .query({ q: "what", tags: "promise", match: "all" });
+
+    // ASSERT
+    expect(titlesOf(matching.body)).toEqual(["What is a Closure?"]);
+    expect(titlesOf(none.body)).toEqual([]);
+  });
+
+  it("reports pagination for the searched set", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ q: "what", limit: 1, page: 2 });
+
+    // ASSERT
+    expect(response.body.data.pagination).toEqual({
+      page: 2,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
+    expect(titlesOf(response.body)).toEqual(["What is a Closure?"]);
+  });
+
+  it.each(["", "   "])("ignores a blank search (%j)", async (q) => {
+    // ACT
+    const response = await request(app).get("/api/questions").query({ q });
+
+    // ASSERT
+    expect(response.body.data.pagination.total).toBe(3);
+  });
+
+  it("returns 400 for a search that is too long", async () => {
+    // ACT
+    const response = await request(app)
+      .get("/api/questions")
+      .query({ q: "a".repeat(101) });
+
+    // ASSERT
+    expect(response.status).toBe(400);
+    expect(response.body.error.details[0].path).toBe("q");
+  });
+});

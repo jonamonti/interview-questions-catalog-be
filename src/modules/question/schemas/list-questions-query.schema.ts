@@ -17,8 +17,30 @@ const tagSlugsSchema = z
     example: "javascript,closures",
   });
 
+// Words are matched one by one, so the number of words is bounded too
+const MAX_SEARCH_LENGTH = 100;
+const MAX_SEARCH_WORDS = 8;
+
+const searchSchema = z
+  .string()
+  .trim()
+  .max(MAX_SEARCH_LENGTH)
+  .transform((value) => (value === "" ? undefined : value))
+  .refine(
+    (value) =>
+      value === undefined || value.split(/\s+/).length <= MAX_SEARCH_WORDS,
+    `At most ${MAX_SEARCH_WORDS} words`,
+  )
+  .optional()
+  .meta({
+    description:
+      "Search text. Case-insensitive; every word must appear in the title or in the answer. Blank means no search. Up to 100 characters and 8 words",
+    example: "promise fails",
+  });
+
 export const listQuestionsQuerySchema = paginationQuerySchema
   .extend({
+    q: searchSchema,
     tags: tagSlugsSchema.default([]),
     match: z.enum(["any", "all"]).default("any").meta({
       description:
@@ -27,7 +49,8 @@ export const listQuestionsQuerySchema = paginationQuerySchema
   })
   .meta({
     id: "ListQuestionsQuery",
-    description: "Pagination plus tag filtering for GET /api/questions",
+    description:
+      "Pagination, text search and tag filtering for GET /api/questions",
   });
 
 export type ListQuestionsQuery = z.infer<typeof listQuestionsQuerySchema>;
