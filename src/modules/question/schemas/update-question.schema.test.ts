@@ -62,3 +62,24 @@ describe("updateQuestionSchema - answer length", () => {
     ).toBe(false);
   });
 });
+
+describe("updateQuestionSchema - label", () => {
+  it("accepts a label and trims it", () => {
+    // ACT & ASSERT
+    expect(updateQuestionSchema.parse({ label: " Event loop " })).toEqual({
+      label: "Event loop",
+    });
+  });
+
+  it("accepts null to remove the label", () => {
+    // ACT & ASSERT
+    expect(updateQuestionSchema.parse({ label: null })).toEqual({
+      label: null,
+    });
+  });
+
+  it.each(["", "   ", "a".repeat(21)])("rejects the label %j", (label) => {
+    // ACT & ASSERT
+    expect(updateQuestionSchema.safeParse({ label }).success).toBe(false);
+  });
+});

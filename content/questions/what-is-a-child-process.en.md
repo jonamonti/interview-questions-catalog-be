@@ -2,6 +2,7 @@
 slug: what-is-a-child-process
 language: en
 title: What is a child process?
+label: Child process
 difficulty: medium
 tags: [node, child-process, concurrency]
 verified: 2026-12-02

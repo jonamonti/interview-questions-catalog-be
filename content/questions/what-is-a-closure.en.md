@@ -2,6 +2,7 @@
 slug: what-is-a-closure
 language: en
 title: What is a closure?
+label: Closures
 difficulty: medium
 tags: [javascript, closure, scope]
 verified: 2026-12-02

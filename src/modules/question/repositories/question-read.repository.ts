@@ -1,9 +1,13 @@
 import { prisma } from "../../../db";
 import type { Prisma } from "../../../generated/prisma/client";
 import type { ListQuestionsQuery } from "../schemas/list-questions-query.schema";
+import toDbDifficulty from "../../../utils/to-db-difficulty";
 import { questionWithTagsInclude } from "./question-write.repository";
 
-type QuestionFilter = Pick<ListQuestionsQuery, "tags" | "match" | "q">;
+type QuestionFilter = Pick<
+  ListQuestionsQuery,
+  "tags" | "match" | "q" | "difficulty"
+>;
 
 // Prisma's `contains` does not escape the LIKE wildcards, so `%` and `_` typed
 // by the user would match anything. PostgreSQL's escape character is `\`.
@@ -23,8 +27,13 @@ const buildWhere = ({
   tags,
   match,
   q,
+  difficulty,
 }: QuestionFilter): Prisma.QuestionWhereInput => {
   const conditions: Prisma.QuestionWhereInput[] = [];
+
+  if (difficulty.length > 0) {
+    conditions.push({ difficulty: { in: difficulty.map(toDbDifficulty) } });
+  }
 
   // Every word has to appear, in the title or in the answer
   if (q) conditions.push(...q.split(/\s+/).map(matchesWord));

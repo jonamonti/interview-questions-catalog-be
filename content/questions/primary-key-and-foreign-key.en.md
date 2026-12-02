@@ -2,6 +2,7 @@
 slug: primary-key-and-foreign-key
 language: en
 title: What are a primary key and a foreign key?
+label: Keys
 difficulty: easy
 tags: [database, sql, primary-key, foreign-key]
 verified: 2026-12-02

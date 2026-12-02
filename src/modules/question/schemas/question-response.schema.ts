@@ -18,6 +18,10 @@ export const questionResponseSchema = z
     id: z.number().int(),
     title: z.string(),
     answer: z.string().meta({ description: "Markdown" }),
+    label: z.string().nullable().meta({
+      description:
+        "Short word or two for the tiles of the grid, or null when the question has none",
+    }),
     lead: z.string().meta({
       description:
         "Markdown. The first paragraph of the answer (blank lines inside fenced code blocks do not end it)",
@@ -40,6 +44,7 @@ export const questionResponseSchema = z
     example: {
       id: 1,
       title: "What is a closure in JavaScript?",
+      label: "Closures",
       answer:
         "A function that **remembers** the scope it was created in.\n\nIt is created every time a function is created.",
       lead: "A function that **remembers** the scope it was created in.",

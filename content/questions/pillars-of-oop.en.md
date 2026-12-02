@@ -2,6 +2,7 @@
 slug: pillars-of-oop
 language: en
 title: What are the pillars of object-oriented programming (OOP)?
+label: OOP pillars
 difficulty: easy
 tags: [oop, software-design, javascript]
 verified: 2026-12-02

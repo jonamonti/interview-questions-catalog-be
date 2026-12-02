@@ -2,6 +2,7 @@
 slug: what-is-callback-hell
 language: en
 title: What is "callback hell"?
+label: Callback hell
 difficulty: medium
 tags: [javascript, callback, asynchronous]
 verified: 2026-12-02

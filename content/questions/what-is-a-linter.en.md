@@ -2,6 +2,7 @@
 slug: what-is-a-linter
 language: en
 title: What is a linter? What linters do you know?
+label: Linters
 difficulty: easy
 tags: [tooling, linter, javascript]
 verified: 2026-12-02

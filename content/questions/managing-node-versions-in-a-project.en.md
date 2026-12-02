@@ -2,6 +2,7 @@
 slug: managing-node-versions-in-a-project
 language: en
 title: How do you manage different versions of Node in a project?
+label: Node versions
 difficulty: medium
 tags: [node, versioning, tooling]
 verified: 2026-12-02

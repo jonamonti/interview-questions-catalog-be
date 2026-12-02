@@ -2,6 +2,7 @@
 slug: npm-install-uninstall-and-global-packages
 language: en
 title: How do you install, uninstall and globally install packages with npm?
+label: npm install
 difficulty: easy
 tags: [node, npm, package-manager]
 verified: 2026-12-02

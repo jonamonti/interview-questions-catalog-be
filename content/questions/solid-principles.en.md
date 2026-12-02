@@ -2,6 +2,7 @@
 slug: solid-principles
 language: en
 title: What are the SOLID principles?
+label: SOLID
 difficulty: medium
 tags: [software-design, solid, oop]
 verified: 2026-12-02

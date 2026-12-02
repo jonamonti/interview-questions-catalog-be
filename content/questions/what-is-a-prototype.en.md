@@ -2,6 +2,7 @@
 slug: what-is-a-prototype
 language: en
 title: What is a prototype?
+label: Prototypes
 difficulty: medium
 tags: [javascript, prototype, inheritance]
 verified: 2026-12-02

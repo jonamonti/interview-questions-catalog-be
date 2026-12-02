@@ -2,6 +2,7 @@
 slug: what-is-a-dockerfile
 language: en
 title: What do you know about a Dockerfile?
+label: Dockerfile
 difficulty: medium
 tags: [docker, dockerfile, devops]
 verified: 2026-12-02

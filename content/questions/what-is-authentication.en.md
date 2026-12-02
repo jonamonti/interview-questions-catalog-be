@@ -2,6 +2,7 @@
 slug: what-is-authentication
 language: en
 title: What is authentication?
+label: Authentication
 difficulty: easy
 tags: [security, authentication]
 verified: 2026-12-02

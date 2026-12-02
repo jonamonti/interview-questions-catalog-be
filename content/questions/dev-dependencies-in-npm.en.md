@@ -2,6 +2,7 @@
 slug: dev-dependencies-in-npm
 language: en
 title: How do you install a package in "dev" mode, and what is it for?
+label: devDependencies
 difficulty: easy
 tags: [node, npm, dependency]
 verified: 2026-12-02

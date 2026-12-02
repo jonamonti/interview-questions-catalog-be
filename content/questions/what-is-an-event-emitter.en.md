@@ -2,6 +2,7 @@
 slug: what-is-an-event-emitter
 language: en
 title: What is an event emitter?
+label: Event emitter
 difficulty: medium
 tags: [node, event-emitter, asynchronous]
 verified: 2026-12-02

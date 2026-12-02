@@ -184,3 +184,41 @@ describe("PATCH /api/questions/:id", () => {
     expect(stored.title).toBe("Original");
   });
 });
+
+describe("PATCH /api/questions/:id - label", () => {
+  it("sets the label and leaves it alone when it is not sent", async () => {
+    // ARRANGE
+    const question = await seedQuestion({ label: "Closures" });
+
+    // ACT
+    const untouched = await patch(question.id, { title: "New title" });
+    const changed = await patch(question.id, { label: "Scope" });
+
+    // ASSERT
+    expect(untouched.body.data.label).toBe("Closures");
+    expect(changed.body.data.label).toBe("Scope");
+  });
+
+  it("removes the label with null", async () => {
+    // ARRANGE
+    const question = await seedQuestion({ label: "Closures" });
+
+    // ACT
+    const response = await patch(question.id, { label: null });
+
+    // ASSERT
+    expect(response.status).toBe(200);
+    expect(response.body.data.label).toBeNull();
+  });
+
+  it("rejects a label that is too long", async () => {
+    // ARRANGE
+    const question = await seedQuestion();
+
+    // ACT
+    const response = await patch(question.id, { label: "a".repeat(21) });
+
+    // ASSERT
+    expect(response.status).toBe(400);
+  });
+});

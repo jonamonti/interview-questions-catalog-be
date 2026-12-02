@@ -18,6 +18,8 @@ const REQUIRED_KEYS = [
   "tags",
   "verified",
 ] as const;
+// May be left out of a file
+const OPTIONAL_KEYS = ["label"] as const;
 
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/;
 
@@ -31,7 +33,7 @@ const parseHeader = (header: string, fileName: string) => {
       throw new Error(`${fileName}: header line without a colon: "${line}"`);
     }
     const key = line.slice(0, separator).trim();
-    if (!(REQUIRED_KEYS as readonly string[]).includes(key)) {
+    if (![...REQUIRED_KEYS, ...OPTIONAL_KEYS].includes(key as never)) {
       throw new Error(`${fileName}: unknown header key "${key}"`);
     }
     values[key] = line.slice(separator + 1).trim();
@@ -67,6 +69,7 @@ const parseQuestionFile = (fileName: string, text: string): QuestionFile => {
 
   const result = createQuestionSchema.safeParse({
     title: header.title,
+    label: header.label,
     answer: match[2],
     difficulty: header.difficulty,
     tags: parseTags(header.tags, fileName),

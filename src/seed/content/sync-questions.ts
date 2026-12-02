@@ -5,6 +5,7 @@ export type ExistingQuestion = {
   id: number;
   title: string;
   answer: string;
+  label: string | null;
   difficulty: string;
   tags: { slug: string }[];
 };
@@ -38,6 +39,7 @@ const slugsOf = (tags: string[]) => [...new Set(tags.map(toSlug))].sort();
 
 const isSame = (wanted: CreateQuestionRequest, existing: ExistingQuestion) =>
   wanted.answer.trim() === existing.answer.trim() &&
+  (wanted.label ?? null) === existing.label &&
   wanted.difficulty === existing.difficulty &&
   slugsOf(wanted.tags).join(",") ===
     existing.tags
@@ -131,8 +133,14 @@ export const applySyncPlan = async ({
   }
   for (const { id, question } of plan.update) {
     log(`update  ${question.title}`);
-    const { answer, difficulty, tags } = question;
-    await send("PATCH", `/api/questions/${id}`, { answer, difficulty, tags });
+    const { answer, label, difficulty, tags } = question;
+    // A file without a label removes the one the API has (the file is the truth)
+    await send("PATCH", `/api/questions/${id}`, {
+      answer,
+      label: label ?? null,
+      difficulty,
+      tags,
+    });
   }
 
   return {

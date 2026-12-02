@@ -8,7 +8,33 @@ describe("listQuestionsQuerySchema", () => {
       limit: 10,
       tags: [],
       match: "any",
+      difficulty: [],
     });
+  });
+
+  it("normalizes the difficulty levels", () => {
+    // ACT
+    const result = listQuestionsQuerySchema.parse({
+      difficulty: " Hard, easy,,hard ",
+    });
+
+    // ASSERT
+    expect(result.difficulty).toEqual(["hard", "easy"]);
+  });
+
+  it("treats an empty difficulty as no filter", () => {
+    // ACT & ASSERT
+    expect(
+      listQuestionsQuerySchema.parse({ difficulty: "" }).difficulty,
+    ).toEqual([]);
+  });
+
+  it("rejects an unknown difficulty level", () => {
+    // ACT & ASSERT
+    expect(
+      listQuestionsQuerySchema.safeParse({ difficulty: "easy,impossible" })
+        .success,
+    ).toBe(false);
   });
 
   it("trims the search text", () => {

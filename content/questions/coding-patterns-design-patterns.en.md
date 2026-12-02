@@ -2,6 +2,7 @@
 slug: coding-patterns-design-patterns
 language: en
 title: What do you know about coding patterns (design patterns)?
+label: Design patterns
 difficulty: medium
 tags: [software-design, design-pattern, oop]
 verified: 2026-12-02

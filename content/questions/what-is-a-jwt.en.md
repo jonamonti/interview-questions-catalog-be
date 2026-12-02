@@ -2,6 +2,7 @@
 slug: what-is-a-jwt
 language: en
 title: What is a JWT?
+label: JWT
 difficulty: medium
 tags: [security, jwt, authentication]
 verified: 2026-12-02

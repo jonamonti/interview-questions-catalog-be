@@ -23,6 +23,7 @@ model Question {
   id           Int           @id @default(autoincrement())
   title        String
   answer       String
+  label        String?
   difficulty   Difficulty
   questionTags QuestionTag[]
   createdAt    DateTime      @default(now())
