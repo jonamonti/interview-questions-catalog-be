@@ -11,6 +11,26 @@ describe("listQuestionsQuerySchema", () => {
     });
   });
 
+  it("trims the search text", () => {
+    // ACT & ASSERT
+    expect(listQuestionsQuerySchema.parse({ q: "  promise  fails " }).q).toBe(
+      "promise  fails",
+    );
+  });
+
+  it.each(["", "   "])("treats a blank search (%j) as no search", (q) => {
+    // ACT & ASSERT
+    expect(listQuestionsQuerySchema.parse({ q }).q).toBeUndefined();
+  });
+
+  it.each([
+    ["more than 100 characters", { q: "a".repeat(101) }],
+    ["more than 8 words", { q: "a b c d e f g h i" }],
+  ])("rejects a search with %s", (_name, input) => {
+    // ACT & ASSERT
+    expect(listQuestionsQuerySchema.safeParse(input).success).toBe(false);
+  });
+
   it("trims, lowercases, drops empties and de-duplicates the tags", () => {
     // ACT
     const result = listQuestionsQuerySchema.parse({

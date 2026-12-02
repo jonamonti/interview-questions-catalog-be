@@ -13,7 +13,13 @@ jest.mock("../repositories/question-read.repository", () => ({
   countQuestions: jest.fn(),
 }));
 
-const query = { page: 3, limit: 5, tags: ["js"], match: "all" as const };
+const query = {
+  page: 3,
+  limit: 5,
+  tags: ["js"],
+  match: "all" as const,
+  q: "closure",
+};
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -27,7 +33,7 @@ describe("listQuestionsService", () => {
     await listQuestionsService(query);
 
     // ASSERT
-    const filter = { tags: ["js"], match: "all" };
+    const filter = { tags: ["js"], match: "all", q: "closure" };
     expect(findQuestions).toHaveBeenCalledWith({ skip: 10, take: 5, filter });
     expect(countQuestions).toHaveBeenCalledWith(filter);
   });

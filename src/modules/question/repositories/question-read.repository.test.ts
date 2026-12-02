@@ -82,6 +82,71 @@ describe("findQuestions", () => {
   });
 });
 
+describe("text search", () => {
+  const wordCondition = (word: string) => ({
+    OR: [
+      { title: { contains: word, mode: "insensitive" } },
+      { answer: { contains: word, mode: "insensitive" } },
+    ],
+  });
+
+  it("requires every word in the title or in the answer, ignoring case", async () => {
+    // ARRANGE
+    jest.mocked(prisma.question.findMany).mockResolvedValue([] as never);
+
+    // ACT
+    await findQuestions({
+      ...paging,
+      filter: { ...noFilter, q: "promise  fails" },
+    });
+
+    // ASSERT
+    expect(prisma.question.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { AND: [wordCondition("promise"), wordCondition("fails")] },
+      }),
+    );
+  });
+
+  it("escapes the LIKE wildcards and the backslash", async () => {
+    // ARRANGE
+    jest.mocked(prisma.question.findMany).mockResolvedValue([] as never);
+
+    // ACT
+    await findQuestions({ ...paging, filter: { ...noFilter, q: "50%_a\\b" } });
+
+    // ASSERT
+    expect(prisma.question.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: wordCondition("50\\%\\_a\\\\b"),
+      }),
+    );
+  });
+
+  it("combines the words with the tag filter", async () => {
+    // ARRANGE
+    jest.mocked(prisma.question.findMany).mockResolvedValue([] as never);
+
+    // ACT
+    await findQuestions({
+      ...paging,
+      filter: { tags: ["js"], match: "any", q: "closure" },
+    });
+
+    // ASSERT
+    expect(prisma.question.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            wordCondition("closure"),
+            { questionTags: { some: { tag: { slug: { in: ["js"] } } } } },
+          ],
+        },
+      }),
+    );
+  });
+});
+
 describe("countQuestions", () => {
   it("counts with the same where as the list", async () => {
     // ARRANGE

@@ -10,7 +10,7 @@ import { QuestionListResponse } from "../schemas/question-response.schema";
 const listQuestionsService = async (
   query: ListQuestionsQuery,
 ): Promise<QuestionListResponse> => {
-  const filter = { tags: query.tags, match: query.match };
+  const filter = { tags: query.tags, match: query.match, q: query.q };
   const [questions, total] = await Promise.all([
     findQuestions({ ...toPagination(query), filter }),
     countQuestions(filter),

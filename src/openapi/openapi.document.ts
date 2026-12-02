@@ -70,7 +70,8 @@ export const openApiDocument = createDocument({
     "/api/questions": {
       get: {
         tags: ["Questions"],
-        summary: "List questions, newest first, optionally filtered by tags",
+        summary:
+          "List questions, newest first, optionally searched and filtered by tags",
         requestParams: { query: listQuestionsQuerySchema },
         responses: {
           "200": {
