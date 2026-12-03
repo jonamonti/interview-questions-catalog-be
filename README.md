@@ -182,6 +182,7 @@ separate migration step. A failing test fails the workflow.
 | `npm run db:migrate`  | Create and apply a Prisma migration        |
 | `npm run db:studio`   | Open Prisma Studio                         |
 | `npm run db:seed`     | Load dummy questions (dev server running)  |
+| `npm run db:check`    | Check the database user and TLS (INT-52)   |
 
 ## Verify it works
 
@@ -240,7 +241,12 @@ endpoints. Endpoint details (parameters, bodies, responses, errors) live only
 in the OpenAPI document: `src/openapi/openapi.document.ts`.
 
 The docs stay public in production on purpose: the API is a public read API,
-and the document never contains the API key.
+the code is public too, and the document never contains the API key or any
+address of the host or the database. Do not paste the production `API_KEY` into
+the production Swagger UI (**Authorize**): it is third-party JavaScript running
+on the same address as the API, so a bug in it could read what you type. Use the
+local docs with the development key instead. See
+[`docs/production-security.md`](docs/production-security.md).
 
 ## Request limits and security headers
 
@@ -275,3 +281,20 @@ On Render it is `3`: Cloudflare and Render's own proxy sit in front of the app,
 and Express also skips the app's own connection. Every access log line ends with
 `ip=` (the address the limits use) and `xff=` (the whole chain); after any
 change of host or proxy, check that `ip` is the first address of `xff`.
+
+## Production security
+
+The settings that matter in production, and where each one is checked. The full
+checklist, with the commands to verify every point, is in
+[`docs/production-security.md`](docs/production-security.md).
+
+| Setting        | In production                                                                                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`     | `production`: errors show no stack trace                                                                                              |
+| `DATABASE_URL` | A least-privilege user (not the owner) and `?sslmode=require`; the API refuses to start without TLS. Check it with `npm run db:check` |
+| `API_KEY`      | 32 or more random characters (`openssl rand -hex 32`), different from development, only in the host's settings                        |
+| `CORS_ORIGINS` | Only the real site, no wildcard and no localhost                                                                                      |
+| `TRUST_PROXY`  | `3` on Render                                                                                                                         |
+
+Migrations run on your computer with the owner's connection string, typed with
+`read -s` so it is not left in a file or the shell history.

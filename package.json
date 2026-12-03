@@ -18,6 +18,7 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "tsx src/seed/run-seed.ts",
+    "db:check": "tsx src/ops/run-db-check.ts",
     "content:load": "tsx src/seed/run-content-load.ts",
     "postinstall": "prisma generate"
   },
