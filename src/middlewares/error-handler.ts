@@ -6,6 +6,8 @@ import { type ErrorCode, errorCode } from "../constants/error-codes.constants";
 import { httpStatus } from "../constants/http-status.constants";
 import { NODE_ENV } from "../config";
 import { ZodError } from "zod";
+import { logger, serializeError } from "../utils/logger";
+import { requestPath } from "../utils/request-path";
 
 const isMalformedJson = (error: unknown) =>
   error instanceof SyntaxError && "body" in error;
@@ -73,7 +75,7 @@ const prismaErrorMap: Record<
   },
 };
 
-const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
   if (error instanceof AppError) {
     const body: ErrorResponse = {
       success: false,
@@ -131,7 +133,15 @@ const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     return;
   }
 
-  console.error(error);
+  // The real error, with its stack, goes to the log; the response stays generic
+  // in production. The 4xx answers above are not errors of the server.
+  logger.error("http.error", {
+    requestId: req.requestId,
+    method: req.method,
+    path: requestPath(req),
+    status: httpStatus.INTERNAL_SERVER_ERROR,
+    error: serializeError(error),
+  });
 
   const body: ErrorResponse = {
     success: false,

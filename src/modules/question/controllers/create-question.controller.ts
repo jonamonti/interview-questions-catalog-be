@@ -14,6 +14,8 @@ const createQuestionController: RequestHandler = async (req, res) => {
     message: "Question created successfully",
     data,
   };
+  // For the write audit log: a create has no id in its path
+  res.locals.resourceId = data.id;
   res.status(httpStatus.CREATED).json(body);
 };
 

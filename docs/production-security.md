@@ -146,6 +146,32 @@ and removes the warning. Neon's certificates are from a public authority, so it
 works without extra settings. Change it in Render's `DATABASE_URL` only; the
 owner's string used for migrations stays as Neon gives it.
 
+## Logs and alerts
+
+The log events and fields are in the README ("Logs"). On Render they are in the
+service's **Logs** tab. The three to look at: `security.auth_failed` (someone is
+trying keys), `security.write` (every change to the data, with the new id) and
+`http.error` (an unexpected 500, with its stack and request id).
+
+Alerts to set up once. Neither needs code; both need your accounts:
+
+1. **Render:** in the service's **Settings**, set **Health Check Path** to
+   `/api/health`, so Render restarts the service when the check fails. In the
+   workspace **Notifications**, turn on the emails for a failed deploy and for a
+   service that is not healthy.
+2. **An uptime monitor** (for example UptimeRobot, which has a free plan): an
+   HTTPS monitor on `https://<api-host>/api/health` that checks every 5 minutes
+   for the text `"database":"connected"` and sends an email when it fails. Note
+   that a check every 5 minutes also keeps the free instance awake, which uses
+   most of the free monthly hours of one service.
+
+Render's free plan has no alert on a number of 5xx errors. Until there is one,
+look for `http.error` in the Logs after a deploy and whenever the monitor fires.
+
+| Date | Alert | Where it notifies |
+| ---- | ----- | ----------------- |
+|      |       |                   |
+
 ## Backups and recovery
 
 - **Neon history.** Neon keeps a history of the database (point in time restore)

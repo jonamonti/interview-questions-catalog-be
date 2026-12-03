@@ -11,9 +11,9 @@ jest.mock("../config", () => ({
   },
 }));
 
-const handle = (error: unknown) => {
+const handle = (error: unknown, req: object = {}) => {
   const res = createMockResponse();
-  errorHandler(error, {} as never, res as never, jest.fn());
+  errorHandler(error, req as never, res as never, jest.fn());
   return res;
 };
 
@@ -144,7 +144,45 @@ describe("errorHandler - unexpected error handling", () => {
       message: "Internal server error",
       error: { code: "INTERNAL_ERROR", details: error.stack },
     });
-    expect(console.error).toHaveBeenCalledWith(error);
+  });
+
+  it("logs the real error with its stack and the request id, as one JSON line", () => {
+    // ARRANGE
+    const error = new Error("kaboom");
+
+    // ACT
+    handle(error, {
+      requestId: "req-1234567",
+      method: "GET",
+      originalUrl: "/api/questions?q=secret-search",
+    });
+
+    // ASSERT
+    expect(console.error).toHaveBeenCalledTimes(1);
+    const line = String(jest.mocked(console.error).mock.calls[0][0]);
+    expect(JSON.parse(line)).toMatchObject({
+      level: "error",
+      event: "http.error",
+      requestId: "req-1234567",
+      method: "GET",
+      path: "/api/questions",
+      status: 500,
+      error: { name: "Error", message: "kaboom", stack: error.stack },
+    });
+    expect(line).not.toContain("secret-search");
+  });
+
+  it("still logs the stack in production, while the response has none", () => {
+    // ARRANGE
+    mockNodeEnv = "production";
+
+    // ACT
+    const res = handle(new Error("kaboom"));
+
+    // ASSERT
+    expect(res.json.mock.calls[0][0].error.details).toBeUndefined();
+    const line = String(jest.mocked(console.error).mock.calls[0][0]);
+    expect(JSON.parse(line).error.stack).toContain("kaboom");
   });
 
   it("hides the stack in production", () => {

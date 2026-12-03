@@ -2,6 +2,8 @@ import express from "express";
 import errorHandler from "./middlewares/error-handler";
 import apiRoutes from "./api.routes";
 import requestLogger from "./middlewares/request-logger";
+import requestId from "./middlewares/request-id";
+import writeAudit from "./middlewares/write-audit";
 import notFoundHandler from "./middlewares/not-found";
 import cors from "cors";
 import helmet from "helmet";
@@ -17,6 +19,8 @@ const app = express();
 // Behind a reverse proxy, the client address comes from X-Forwarded-For.
 app.set("trust proxy", TRUST_PROXY);
 
+// The id comes first: every log line and every response carries it
+app.use(requestId);
 app.use(requestLogger);
 // Security headers on every response, errors included; it also removes
 // X-Powered-By. The Swagger UI page relaxes the CSP in openapi.routes.ts.
@@ -31,6 +35,7 @@ app.use(
 // Rate limits come before the body parser, so a client over its limit costs
 // almost nothing (its body is never read).
 app.use("/api", globalLimiter, writeLimiter, authFailureLimiter);
+app.use("/api", writeAudit);
 // 64kb is enough for a 20,000-character answer plus title and tags. inflate: false rejects compressed bodies.
 app.use(express.json({ limit: "64kb", inflate: false }));
 app.use("/api", apiRoutes);
