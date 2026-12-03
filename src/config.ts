@@ -1,5 +1,6 @@
 import dotenv from "dotenv";
 import { assertSecureDatabaseUrl } from "./utils/assert-secure-database-url";
+import { assertStrongApiKey } from "./utils/assert-strong-api-key";
 
 dotenv.config({ quiet: true });
 
@@ -25,6 +26,17 @@ export const DATABASE_URL = required("DATABASE_URL");
 // Production must not talk to a remote database in the clear
 assertSecureDatabaseUrl(DATABASE_URL, NODE_ENV);
 export const API_KEY = required("API_KEY");
+// During a key rotation the old key keeps working for a while (see "Rotating the
+// API key" in the README). Empty or missing means no second key.
+export const API_KEY_PREVIOUS = process.env.API_KEY_PREVIOUS || undefined;
+// In production a weak or example key stops the API at start
+assertStrongApiKey("API_KEY", API_KEY, NODE_ENV);
+if (API_KEY_PREVIOUS !== undefined) {
+  if (API_KEY_PREVIOUS === API_KEY) {
+    throw new Error("API_KEY_PREVIOUS must be different from API_KEY");
+  }
+  assertStrongApiKey("API_KEY_PREVIOUS", API_KEY_PREVIOUS, NODE_ENV);
+}
 export const CORS_ORIGINS = (
   process.env.CORS_ORIGINS || "http://localhost:5173"
 )

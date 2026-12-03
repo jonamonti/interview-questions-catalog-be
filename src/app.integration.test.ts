@@ -94,3 +94,44 @@ describe("app - security headers", () => {
     expect(response.text).toContain("Swagger UI");
   });
 });
+
+describe("app - the API key is never echoed", () => {
+  const wrongKey = "leaky-wrong-key-0123456789";
+
+  it("does not repeat a wrong key in the response or in anything logged", async () => {
+    // ARRANGE
+    const logged: string[] = [];
+    const spies = (["log", "info", "warn", "error"] as const).map((method) =>
+      jest.spyOn(console, method).mockImplementation((...args: unknown[]) => {
+        logged.push(args.map(String).join(" "));
+      }),
+    );
+
+    // ACT
+    const response = await request(app)
+      .post("/api/questions")
+      .set("x-api-key", wrongKey)
+      .send({ title: "x" });
+    spies.forEach((spy) => spy.mockRestore());
+
+    // ASSERT
+    expect(response.status).toBe(401);
+    expect(JSON.stringify(response.body)).not.toContain(wrongKey);
+    expect(JSON.stringify(response.headers)).not.toContain(wrongKey);
+    expect(logged.join("\n")).not.toContain(wrongKey);
+  });
+
+  it("answers a missing key and a wrong key the same way", async () => {
+    // ACT
+    const missing = await request(app).post("/api/questions").send({});
+    const wrong = await request(app)
+      .post("/api/questions")
+      .set("x-api-key", wrongKey)
+      .send({});
+
+    // ASSERT
+    expect(missing.status).toBe(401);
+    expect(wrong.status).toBe(401);
+    expect(wrong.body).toEqual(missing.body);
+  });
+});
