@@ -326,6 +326,11 @@ checklist, with the commands to verify every point, is in
 Migrations run on your computer with the owner's connection string, typed with
 `read -s` so it is not left in a file or the shell history.
 
+Found a security problem? See [`SECURITY.md`](SECURITY.md) for how to report it
+privately. The same contact is served at `/.well-known/security.txt`; its
+`Expires` date (in `src/security-txt.ts`) has to be renewed every year, and a
+test fails 30 days before it passes.
+
 ## Logs
 
 The API writes one JSON object per line: to stdout, and errors to stderr. Every
