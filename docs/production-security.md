@@ -1,0 +1,125 @@
+# Production security
+
+How the production setup is secured, how to check each point, and how to set up
+what cannot be checked from the outside. The checklist is INT-52. The API runs
+on Render, the database on Neon and the site on Cloudflare.
+
+Nothing in this file is a secret. Never paste a connection string, a password or
+the API key into a file, a chat or the shell history: type them with `read -s`.
+
+## Checklist
+
+| Point                         | Expected                                                                                                                                                  | How to check                                                                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTPS on the API              | `http://` answers `301` to `https://`                                                                                                                     | `curl -sI http://<api-host>/api/health`                                                                                                       |
+| HSTS on the API               | `strict-transport-security` header (set by `helmet`)                                                                                                      | `curl -sI https://<api-host>/api/health`                                                                                                      |
+| HTTPS on the site             | Reached over HTTPS; browsers never use HTTP on `*.workers.dev` (the `.dev` domain is on the browsers' HSTS preload list). Headers for the site are INT-53 | Open `http://<site>` in a browser: it goes to `https://`                                                                                      |
+| Database over TLS             | The production connection string has `sslmode=require` and the API refuses to start without it; the connection is encrypted                               | `npm run db:check` (see below), the API logs at start                                                                                         |
+| Least-privilege database user | The API connects with a user that can only read and write rows                                                                                            | `npm run db:check` prints `OK` for the user the API uses                                                                                      |
+| Backups                       | Neon history is on, and a restore was tried                                                                                                               | See "Backups and recovery"                                                                                                                    |
+| `API_KEY`                     | 32 or more random characters, different from the development key                                                                                          | Render settings (length only; never print it). Generate with `openssl rand -hex 32`                                                           |
+| Secrets                       | Only in Render's environment settings; none in the repository, logs or the site bundle                                                                    | `git log -S` for the key; the site bundle has no `x-api-key` value                                                                            |
+| `NODE_ENV=production`         | An error shows no stack trace                                                                                                                             | Unknown route, bad id and a 500 show only `message` and `error.code`                                                                          |
+| `CORS_ORIGINS`                | Only the real site, no wildcard, no localhost                                                                                                             | `curl -sI -H "Origin: https://evil.example" https://<api-host>/api/tags` sends no `access-control-allow-origin`; the real origin gets it back |
+| Writes need the key           | `POST`, `PATCH` and `DELETE` without or with a wrong key answer `401`                                                                                     | `curl -s -o /dev/null -w "%{http_code}" -X POST https://<api-host>/api/questions`                                                             |
+| `/api/docs`, `openapi.json`   | Public on purpose: the API is public and read-only, and the document never has the key                                                                    | `curl -sI https://<api-host>/api/docs`                                                                                                        |
+| Health check                  | Shows only `status` and `database`                                                                                                                        | `curl -s https://<api-host>/api/health`                                                                                                       |
+| `TRUST_PROXY=3`               | The `ip=` in the access logs is the first address of `xff=` (see "Rate limiting" in the README)                                                           | Render logs                                                                                                                                   |
+| Two-factor authentication     | On GitHub, Render, Neon, Cloudflare and Linear                                                                                                            | Each account's security settings                                                                                                              |
+
+## The database connection and its user
+
+`npm run db:check` reads `DATABASE_URL` and prints which user it connects as, what
+that user can do and whether the connection is encrypted. It only reads, it
+never prints the connection string, and it exits with `1` when something is
+wrong (a superuser, a table owner, no TLS on a remote database...).
+
+```bash
+read -s DATABASE_URL; export DATABASE_URL   # paste the connection string, press Enter
+npm run db:check
+unset DATABASE_URL
+```
+
+### Create the user the API connects with
+
+The API must not connect with the account that owns the tables (that one can
+drop and alter everything, and in Neon it can also create roles). Migrations
+keep using the owner, typed on your computer; the API uses a user that can only
+read and write rows.
+
+1. Make a password without showing it. It goes to the clipboard, so paste it in
+   the next two steps and do not copy anything else in between:
+
+   ```bash
+   openssl rand -base64 36 | tr -d '/+=\n' | pbcopy
+   ```
+
+2. In the Neon console open **SQL Editor**, choose the database, and run this
+   as the owner. Replace `<paste the password>` with the password in the
+   clipboard and `<database>` with the database name:
+
+   ```sql
+   CREATE ROLE interview_app LOGIN PASSWORD '<paste the password>'
+     NOSUPERUSER NOCREATEDB NOCREATEROLE;
+   GRANT CONNECT ON DATABASE <database> TO interview_app;
+   GRANT USAGE ON SCHEMA public TO interview_app;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO interview_app;
+   GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO interview_app;
+   -- Tables created by later migrations (run by the owner) get the same rights
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public
+     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO interview_app;
+   ALTER DEFAULT PRIVILEGES IN SCHEMA public
+     GRANT USAGE, SELECT ON SEQUENCES TO interview_app;
+   -- Prisma's own table is not for the API
+   REVOKE ALL ON TABLE "_prisma_migrations" FROM interview_app;
+   ```
+
+3. In Render, open the service, **Environment**, and change `DATABASE_URL`:
+   keep the host, database and `?sslmode=require`, and replace only the user
+   (`interview_app`) and the password. Save; Render redeploys.
+
+4. Check it, with the new connection string typed as above:
+
+   ```bash
+   read -s DATABASE_URL; export DATABASE_URL
+   npm run db:check          # expect: OK: least-privilege user and an encrypted connection
+   unset DATABASE_URL
+   ```
+
+   Then check the live API: `GET /api/health` says `connected`, the list loads,
+   and a write works (create and delete a test question with the real key).
+
+To change the password later, run `ALTER ROLE interview_app PASSWORD '...'` and
+update `DATABASE_URL` in Render.
+
+This was tried on a local database: the API loaded all 31 questions, created,
+updated and deleted a question with this user, a table created afterwards by the
+owner worked at once, and `DROP TABLE`, `ALTER TABLE`, `CREATE TABLE`,
+`CREATE ROLE`, `TRUNCATE` and reading `_prisma_migrations` were all refused.
+
+### In production the API will not start without TLS
+
+When `NODE_ENV=production` and the database is not on `localhost`,
+`DATABASE_URL` must contain `sslmode=require` (or `verify-ca` / `verify-full`),
+otherwise the API stops at start with a clear message. Neon's connection strings
+already have it.
+
+## Backups and recovery
+
+- **Neon history.** Neon keeps a history of the database (point in time restore)
+  for a window that depends on the plan. In the Neon console, **Backup &
+  Restore** shows the window. A restore creates a new branch of the database
+  at a chosen time, so it never overwrites the production data.
+- **The questions are also in the repository.** `content/questions/` has every
+  question, and `npm run content:load` rebuilds them in an empty database in
+  about a minute (see "The real questions" in the README). So a lost database
+  costs a minute, not the re-typing of every answer. Ids and creation dates
+  change; nothing else does.
+- **A restore test.** In Neon: create a branch from a point in time a few
+  minutes ago, check that the question count is right (`npm run db:check` can be
+  pointed at it, or use the SQL editor with `SELECT count(*) FROM "Question"`),
+  then delete the test branch. Note the date of the last test below.
+
+| Date | Test | Result |
+| ---- | ---- | ------ |
+|      |      |        |

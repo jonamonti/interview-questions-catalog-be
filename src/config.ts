@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import { assertSecureDatabaseUrl } from "./utils/assert-secure-database-url";
 
 dotenv.config({ quiet: true });
 
@@ -21,6 +22,8 @@ const integer = (name: string, fallback: number, min: number): number => {
 export const PORT = Number(process.env.PORT) || 3000;
 export const NODE_ENV = process.env.NODE_ENV || "development";
 export const DATABASE_URL = required("DATABASE_URL");
+// Production must not talk to a remote database in the clear
+assertSecureDatabaseUrl(DATABASE_URL, NODE_ENV);
 export const API_KEY = required("API_KEY");
 export const CORS_ORIGINS = (
   process.env.CORS_ORIGINS || "http://localhost:5173"
