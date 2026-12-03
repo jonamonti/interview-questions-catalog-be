@@ -6,6 +6,7 @@ import notFoundHandler from "./middlewares/not-found";
 import cors from "cors";
 import helmet from "helmet";
 import { CORS_ORIGINS, TRUST_PROXY } from "./config";
+import { SECURITY_TXT } from "./security-txt";
 import {
   authFailureLimiter,
   globalLimiter,
@@ -21,6 +22,10 @@ app.use(requestLogger);
 // Security headers on every response, errors included; it also removes
 // X-Powered-By. The Swagger UI page relaxes the CSP in openapi.routes.ts.
 app.use(helmet());
+// Where to report a security problem (RFC 9116)
+app.get("/.well-known/security.txt", (_req, res) => {
+  res.type("text/plain; charset=utf-8").send(SECURITY_TXT);
+});
 app.use(
   cors({
     origin: CORS_ORIGINS,
