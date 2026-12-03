@@ -1,18 +1,28 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import { Client } from "pg";
 import {
+  describeTarget,
   findProblems,
   formatReport,
   readDbSecurityReport,
 } from "./db-security-check";
 
 // npm run db:check
-// Reads DATABASE_URL from the environment (or .env) and prints how the
-// connection and the database user are set up. It never prints the connection
-// string, and it only reads. Exit code 1 when something is wrong.
+// Reads DATABASE_URL from the shell environment, or from the .env file when the
+// shell has none (that is the local database), and prints where it connected,
+// how the database user is set up and whether the connection uses TLS. It never
+// prints the user, the password or the connection string, and it only reads.
+// Exit code 1 when something is wrong.
 const run = async () => {
+  const fromShell = Boolean(process.env.DATABASE_URL);
+  dotenv.config({ quiet: true });
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) throw new Error("Set DATABASE_URL first");
+
+  console.log(`connecting to:            ${describeTarget(connectionString)}`);
+  console.log(
+    `connection string from:   ${fromShell ? "your shell (DATABASE_URL)" : "the .env file (not your shell: did the paste work?)"}`,
+  );
 
   const client = new Client({ connectionString });
   await client.connect();

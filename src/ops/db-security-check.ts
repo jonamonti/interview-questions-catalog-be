@@ -31,6 +31,19 @@ const hostIsLocal = (connectionString: string) => {
   }
 };
 
+// Where a connection string points, without the user and the password: the
+// host and the database name are safe to print and make a mix-up between the
+// local and the production database obvious.
+export const describeTarget = (connectionString: string): string => {
+  try {
+    const url = new URL(connectionString);
+    const database = url.pathname.replace(/^\//, "") || "(no database name)";
+    return `${url.hostname}${url.port ? `:${url.port}` : ""}/${database}`;
+  } catch {
+    return "(not a valid connection string)";
+  }
+};
+
 export const readDbSecurityReport = async (
   query: Query,
   connectionString: string,

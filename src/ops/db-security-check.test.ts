@@ -1,4 +1,5 @@
 import {
+  describeTarget,
   findProblems,
   formatReport,
   readDbSecurityReport,
@@ -180,5 +181,33 @@ describe("readDbSecurityReport", () => {
     // ASSERT
     expect(report.isLocalHost).toBe(false);
     expect(findProblems(report)).toEqual([]);
+  });
+});
+
+describe("describeTarget", () => {
+  it("shows the host and the database, never the user or the password", () => {
+    // ACT
+    const text = describeTarget(
+      "postgresql://interview_app:s3cret@ep-example.neon.tech/neondb?sslmode=require",
+    );
+
+    // ASSERT
+    expect(text).toBe("ep-example.neon.tech/neondb");
+    expect(text).not.toContain("s3cret");
+    expect(text).not.toContain("interview_app");
+  });
+
+  it("includes the port when there is one", () => {
+    // ACT & ASSERT
+    expect(
+      describeTarget(
+        "postgresql://postgres:postgres@localhost:5432/interview_catalog",
+      ),
+    ).toBe("localhost:5432/interview_catalog");
+  });
+
+  it("does not throw on text that is not a connection string", () => {
+    // ACT & ASSERT
+    expect(describeTarget("not a url")).toBe("(not a valid connection string)");
   });
 });
