@@ -219,8 +219,35 @@ in development the stack is in `error.details`. Each request is logged as
 ### Write requests need the API key
 
 POST / PATCH / DELETE routes require the `API_KEY` from your `.env`, sent in the
-`x-api-key` header. A missing or wrong key returns `401`; GET routes are public.
-Generate a key with `openssl rand -hex 32`.
+`x-api-key` header. A missing or wrong key returns `401`, and a wrong key is
+never repeated in the response or in the logs; GET routes are public.
+Generate a key with `openssl rand -hex 32`. In production the API refuses to
+start with a key of fewer than 32 characters, one that contains an example
+phrase (`some-api-key`, `changeme`...) or one repeated character; the error
+names the variable and never prints the value.
+
+### Rotating the API key
+
+Where the key is used: the host's secret settings (Render), the Postman
+environment (as a secret variable), and the shell when you run
+`npm run content:load` against production (`LOAD_API_KEY`, typed with `read -s`).
+The development key in your `.env` is a different key. The key must never be in
+the frontend: everything in the site bundle is public.
+
+To change it without an outage:
+
+1. Generate the new key: `openssl rand -hex 32`.
+2. In the host's settings set `API_KEY_PREVIOUS` to the **current** key and
+   `API_KEY` to the **new** one, then deploy. Both keys work now.
+3. Switch every user of the key to the new one (Postman, your shell).
+4. Check the new key with a write, for example with the loader in plan mode and a
+   test question created and deleted.
+5. Remove `API_KEY_PREVIOUS` from the host and deploy again. The old key stops
+   working; check that a write with it answers `401`.
+
+If the key **leaked**, do not keep the old one: set only the new `API_KEY` (no
+`API_KEY_PREVIOUS`), deploy, and then update the places that use it. Writes with
+the old key fail from that deploy on.
 
 ## API documentation
 
