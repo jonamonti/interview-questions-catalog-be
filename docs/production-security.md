@@ -22,10 +22,35 @@ the API key into a file, a chat or the shell history: type them with `read -s`.
 | `NODE_ENV=production`         | An error shows no stack trace                                                                                                                             | Unknown route, bad id and a 500 show only `message` and `error.code`                                                                          |
 | `CORS_ORIGINS`                | Only the real site, no wildcard, no localhost                                                                                                             | `curl -sI -H "Origin: https://evil.example" https://<api-host>/api/tags` sends no `access-control-allow-origin`; the real origin gets it back |
 | Writes need the key           | `POST`, `PATCH` and `DELETE` without or with a wrong key answer `401`                                                                                     | `curl -s -o /dev/null -w "%{http_code}" -X POST https://<api-host>/api/questions`                                                             |
-| `/api/docs`, `openapi.json`   | Public on purpose: the API is public and read-only, and the document never has the key                                                                    | `curl -sI https://<api-host>/api/docs`                                                                                                        |
+| `/api/docs`, `openapi.json`   | Public on purpose (decision below)                                                                                                                        | `curl -sI https://<api-host>/api/docs`                                                                                                        |
 | Health check                  | Shows only `status` and `database`                                                                                                                        | `curl -s https://<api-host>/api/health`                                                                                                       |
 | `TRUST_PROXY=3`               | The `ip=` in the access logs is the first address of `xff=` (see "Rate limiting" in the README)                                                           | Render logs                                                                                                                                   |
 | Two-factor authentication     | On GitHub, Render, Neon, Cloudflare and Linear                                                                                                            | Each account's security settings                                                                                                              |
+
+## The API docs are public on purpose
+
+Decision (INT-52): `/api/docs` (Swagger UI) and `/api/openapi.json` stay public
+in production.
+
+- The API is public and read-only, and the code is public on GitHub, so the
+  document tells an attacker nothing the repository does not. It lists 5 routes,
+  their parameters and limits, and the name of the key header (`x-api-key`). It
+  has no key, no server list and no address of the host or the database.
+- Listing a write endpoint does not open it: writes need the key, and a wrong
+  key is blocked after 10 tries per minute per address.
+- What the docs could make easier is hammering the expensive routes (search and
+  tag filters). The limits already cover it: 120 requests per minute per
+  address, 64 kB bodies, and `q` of at most 100 characters and 8 words.
+
+**The rule that goes with it:** never paste the production `API_KEY` into the
+production Swagger UI (**Authorize**). Swagger UI is third-party JavaScript
+running on the same address as the API, and a bug in it (these libraries have
+had cross-site scripting bugs) could read what you type. Write to production
+with `curl` or `npm run content:load` (key typed with `read -s`), and use the
+local docs with the development key when you want to try the endpoints.
+
+If the exposure ever matters more than the convenience, the options are to serve
+only `openapi.json` in production (no Swagger UI) or to turn both off.
 
 ## The database connection and its user
 

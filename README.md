@@ -241,7 +241,12 @@ endpoints. Endpoint details (parameters, bodies, responses, errors) live only
 in the OpenAPI document: `src/openapi/openapi.document.ts`.
 
 The docs stay public in production on purpose: the API is a public read API,
-and the document never contains the API key.
+the code is public too, and the document never contains the API key or any
+address of the host or the database. Do not paste the production `API_KEY` into
+the production Swagger UI (**Authorize**): it is third-party JavaScript running
+on the same address as the API, so a bug in it could read what you type. Use the
+local docs with the development key instead. See
+[`docs/production-security.md`](docs/production-security.md).
 
 ## Request limits and security headers
 
