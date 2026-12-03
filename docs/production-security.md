@@ -149,9 +149,16 @@ owner's string used for migrations stays as Neon gives it.
 ## Backups and recovery
 
 - **Neon history.** Neon keeps a history of the database (point in time restore)
-  for a window that depends on the plan. In the Neon console, **Backup &
-  Restore** shows the window. A restore creates a new branch of the database
-  at a chosen time, so it never overwrites the production data.
+  for a window that depends on the plan: **6 hours** on the current plan. In the
+  Neon console, **Backup & Restore** shows the window. A restore can create a
+  new branch at a chosen time, which never touches production (the safe way to
+  test), or restore the production branch itself (see the next point).
+- **A restore in place keeps a copy.** Restoring the `production` branch puts the
+  chosen time back into `production` (the address and the connection string do
+  not change) and keeps the state just before as a branch named
+  `production_old_<time>`. That branch is a full copy of the data with its own
+  address and the same logins, so delete it once you have checked the result.
+  Note the time you restore to.
 - **The questions are also in the repository.** `content/questions/` has every
   question, and `npm run content:load` rebuilds them in an empty database in
   about a minute (see "The real questions" in the README). So a lost database
@@ -162,6 +169,6 @@ owner's string used for migrations stays as Neon gives it.
   pointed at it, or use the SQL editor with `SELECT count(*) FROM "Question"`),
   then delete the test branch. Note the date of the last test below.
 
-| Date | Test | Result |
-| ---- | ---- | ------ |
-|      |      |        |
+| Date       | Test                                                                                             | Result                                                                                                                                                                                                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-03 | Restore of the `production` branch in place from Neon's history (the restore time was not noted) | The API stayed healthy (`database: connected`) and nothing was lost: 31 questions with their labels and 46 tags, the restricted user still worked, writes still worked. Neon kept the previous state as `production_old_2026-12-03T14:01:00Z`. |
