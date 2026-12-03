@@ -111,3 +111,25 @@ describe("GET /api/questions/:id", () => {
     },
   );
 });
+
+describe("GET /api/questions/:id - an id the database cannot hold", () => {
+  it.each(["99999999999", "2147483648", "9007199254740993"])(
+    "answers 400 and not 500 for %s",
+    async (id) => {
+      // ACT
+      const response = await request(app).get(`/api/questions/${id}`);
+
+      // ASSERT
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe("VALIDATION_ERROR");
+    },
+  );
+
+  it("still answers 404 for a valid id that does not exist", async () => {
+    // ACT
+    const response = await request(app).get("/api/questions/2147483647");
+
+    // ASSERT
+    expect(response.status).toBe(404);
+  });
+});

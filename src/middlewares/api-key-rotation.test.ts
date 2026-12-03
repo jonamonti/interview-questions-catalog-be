@@ -18,7 +18,7 @@ describe("apiKey during a rotation", () => {
       const next = jest.fn();
 
       // ACT
-      apiKey(requestWithKey(key), {} as never, next);
+      apiKey(requestWithKey(key), { locals: {} } as never, next);
 
       // ASSERT
       expect(next).toHaveBeenCalledWith();
@@ -29,9 +29,9 @@ describe("apiKey during a rotation", () => {
     "refuses %j",
     (key) => {
       // ACT & ASSERT
-      expect(() => apiKey(requestWithKey(key), {} as never, jest.fn())).toThrow(
-        AppError,
-      );
+      expect(() =>
+        apiKey(requestWithKey(key), { locals: {} } as never, jest.fn()),
+      ).toThrow(AppError);
     },
   );
 });

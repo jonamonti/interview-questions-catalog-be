@@ -12,7 +12,7 @@ describe("apiKey", () => {
     const next = jest.fn();
 
     // ACT
-    apiKey(requestWithKey("test-api-key"), {} as never, next);
+    apiKey(requestWithKey("test-api-key"), { locals: {} } as never, next);
 
     // ASSERT
     expect(next).toHaveBeenCalledWith();
@@ -23,7 +23,9 @@ describe("apiKey", () => {
     const next = jest.fn();
 
     // ACT & ASSERT
-    expect(() => apiKey(requestWithKey(undefined), {} as never, next)).toThrow(
+    expect(() =>
+      apiKey(requestWithKey(undefined), { locals: {} } as never, next),
+    ).toThrow(
       expect.objectContaining({ statusCode: 401, code: "UNAUTHORIZED" }),
     );
     expect(next).not.toHaveBeenCalled();
@@ -33,9 +35,9 @@ describe("apiKey", () => {
     "throws a 401 AppError for the wrong key %j",
     (key) => {
       // ACT & ASSERT
-      expect(() => apiKey(requestWithKey(key), {} as never, jest.fn())).toThrow(
-        AppError,
-      );
+      expect(() =>
+        apiKey(requestWithKey(key), { locals: {} } as never, jest.fn()),
+      ).toThrow(AppError);
     },
   );
 });

@@ -305,8 +305,8 @@ share the proxy's address, and with too high a number a client could fake its
 address with `X-Forwarded-For`.
 
 On Render it is `3`: Cloudflare and Render's own proxy sit in front of the app,
-and Express also skips the app's own connection. Every access log line ends with
-`ip=` (the address the limits use) and `xff=` (the whole chain); after any
+and Express also skips the app's own connection. Every `http.request` log line
+has `ip` (the address the limits use) and `xff` (the whole chain); after any
 change of host or proxy, check that `ip` is the first address of `xff`.
 
 ## Production security
@@ -330,3 +330,40 @@ Found a security problem? See [`SECURITY.md`](SECURITY.md) for how to report it
 privately. The same contact is served at `/.well-known/security.txt`; its
 `Expires` date (in `src/security-txt.ts`) has to be renewed every year, and a
 test fails 30 days before it passes.
+
+## Logs
+
+The API writes one JSON object per line: to stdout, and errors to stderr. Every
+line has `level`, `time` and `event`, and the fields of that event. On Render,
+read them in the service's **Logs** tab; filter with a word such as
+`security.` or `http.error`.
+
+| Event                                                       | When                                                     | Fields                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `server.started`                                            | the server is listening                                  | `port`, `env`                                                                |
+| `http.request`                                              | every response                                           | `requestId`, `method`, `path`, `status`, `durationMs`, `ip`, `xff`           |
+| `security.auth_failed`                                      | a write with a wrong or missing API key (level `warn`)   | `requestId`, `method`, `path`, `ip`, `reason` (`wrong_key` or `missing_key`) |
+| `security.write`                                            | a write (POST, PATCH, DELETE) that passed the key check  | `requestId`, `method`, `path`, `id`, `status`, `ok`, `ip`                    |
+| `http.error`                                                | an unexpected error, answered with a 500 (level `error`) | `requestId`, `method`, `path`, `status`, `error` with its `stack`            |
+| `process.shutdown`, `process.stopped`                       | the server is asked to stop, and has stopped             | `reason`, `exitCode`                                                         |
+| `process.unhandled_rejection`, `process.uncaught_exception` | a crash that nothing handled                             | `error` with its `stack`                                                     |
+
+**Request id.** Every request has an id, in every log line and in the
+`x-request-id` response header. To follow one request, search its id in the logs.
+A caller can send its own id in `x-request-id` (8 to 64 letters, digits, `.`,
+`_`, `-`); any other value is replaced.
+
+**What is never logged:** the API key or any header, a request body, the title or
+text of a question, and the query string of a URL (a visitor's search). As a
+second line of defence, the configured API keys and the database password are
+replaced by `[redacted]` if they ever end up in a line, for example inside an
+error message. A 500 shows no stack in the response in production; the stack is
+in the `http.error` line.
+
+**Stopping and crashing.** On `SIGTERM` (every deploy) and `SIGINT` the server
+stops accepting connections, lets the requests in flight finish (up to 10
+seconds), closes the database connections and exits 0. An unhandled rejection or
+an uncaught exception is logged with its stack and then does the same stop, but
+exits 1 so the host restarts the process. To try it locally:
+`npm run build && node dist/index.js`, then `kill -TERM <pid>` and read
+`process.shutdown` and `process.stopped`.

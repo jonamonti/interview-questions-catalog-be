@@ -27,6 +27,8 @@ describe("createQuestionController", () => {
 
     // ASSERT
     expect(createQuestionService).toHaveBeenCalledWith(input);
+    // The write audit log needs the id of the new question
+    expect(res.locals.resourceId).toBe(data.id);
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith({
       success: true,
