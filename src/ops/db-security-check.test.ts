@@ -114,7 +114,7 @@ describe("formatReport", () => {
 });
 
 describe("readDbSecurityReport", () => {
-  it("builds the report from the five queries and detects a local host", async () => {
+  it("builds the report from the four queries and detects a local host", async () => {
     // ARRANGE
     const answers = [
       [
@@ -125,7 +125,6 @@ describe("readDbSecurityReport", () => {
           rolcreatedb: false,
         },
       ],
-      [{ ssl: false, version: null }],
       [{ n: 3 }],
       [{ can: true }],
       [{ total: 3, ok: 3 }],
@@ -136,10 +135,11 @@ describe("readDbSecurityReport", () => {
     const report = await readDbSecurityReport(
       query,
       "postgresql://owner:secret@localhost:5432/db",
+      { enabled: false, version: null },
     );
 
     // ASSERT
-    expect(query).toHaveBeenCalledTimes(5);
+    expect(query).toHaveBeenCalledTimes(4);
     expect(report).toEqual({
       user: "owner",
       isSuperuser: true,
@@ -165,7 +165,6 @@ describe("readDbSecurityReport", () => {
           rolcreatedb: false,
         },
       ],
-      [{ ssl: true, version: "TLSv1.3" }],
       [{ n: 0 }],
       [{ can: false }],
       [{ total: 3, ok: 3 }],
@@ -176,10 +175,12 @@ describe("readDbSecurityReport", () => {
     const report = await readDbSecurityReport(
       query,
       "postgresql://app:secret@ep-example.neon.tech/db?sslmode=require",
+      { enabled: true, version: "TLSv1.3" },
     );
 
     // ASSERT
     expect(report.isLocalHost).toBe(false);
+    expect(report.tls).toEqual({ enabled: true, version: "TLSv1.3" });
     expect(findProblems(report)).toEqual([]);
   });
 });

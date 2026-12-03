@@ -14,7 +14,7 @@ the API key into a file, a chat or the shell history: type them with `read -s`.
 | HTTPS on the API              | `http://` answers `301` to `https://`                                                                                                                     | `curl -sI http://<api-host>/api/health`                                                                                                       |
 | HSTS on the API               | `strict-transport-security` header (set by `helmet`)                                                                                                      | `curl -sI https://<api-host>/api/health`                                                                                                      |
 | HTTPS on the site             | Reached over HTTPS; browsers never use HTTP on `*.workers.dev` (the `.dev` domain is on the browsers' HSTS preload list). Headers for the site are INT-53 | Open `http://<site>` in a browser: it goes to `https://`                                                                                      |
-| Database over TLS             | The production connection string has `sslmode=require` and the API refuses to start without it; the connection is encrypted                               | `npm run db:check` (see below), the API logs at start                                                                                         |
+| Database over TLS             | `DATABASE_URL` has `sslmode=verify-full` (or at least `require`), the API refuses to start without it, and the connection is encrypted                    | `npm run db:check` shows `TLS: yes`                                                                                                           |
 | Least-privilege database user | The API connects with a user that can only read and write rows                                                                                            | `npm run db:check` prints `OK` for the user the API uses                                                                                      |
 | Backups                       | Neon history is on, and a restore was tried                                                                                                               | See "Backups and recovery"                                                                                                                    |
 | `API_KEY`                     | 32 or more random characters, different from the development key                                                                                          | Render settings (length only; never print it). Generate with `openssl rand -hex 32`                                                           |
@@ -58,6 +58,14 @@ only `openapi.json` in production (no Swagger UI) or to turn both off.
 that user can do and whether the connection is encrypted. It only reads, it
 never prints the connection string, and it exits with `1` when something is
 wrong (a superuser, a table owner, no TLS on a remote database...).
+
+The first lines say which database it connected to (the host and the database
+name, never the user or the password) and whether the connection string came from
+your shell or from the `.env` file. If it says `.env`, the paste did not work and
+you checked the local database, not production: use `echo ${#DATABASE_URL}` after
+pasting, it must print a number above 0. TLS is read from the client's own socket,
+not from the database: Neon's proxy ends the TLS of the client, so the database
+only sees the link behind the proxy.
 
 ```bash
 read -s DATABASE_URL; export DATABASE_URL   # paste the connection string, press Enter
@@ -128,6 +136,15 @@ When `NODE_ENV=production` and the database is not on `localhost`,
 `DATABASE_URL` must contain `sslmode=require` (or `verify-ca` / `verify-full`),
 otherwise the API stops at start with a clear message. Neon's connection strings
 already have it.
+
+Use `sslmode=verify-full`. Neon's strings come with `sslmode=require`, and the
+`pg` driver treats `require` as `verify-full` today (it checks the certificate
+and the host name), and prints a warning about it. The next major version of
+`pg` will follow `libpq` instead, where `require` encrypts without checking the
+certificate, which would be weaker. Writing `verify-full` keeps today's behaviour
+and removes the warning. Neon's certificates are from a public authority, so it
+works without extra settings. Change it in Render's `DATABASE_URL` only; the
+owner's string used for migrations stays as Neon gives it.
 
 ## Backups and recovery
 

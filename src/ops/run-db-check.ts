@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import type { TLSSocket } from "node:tls";
 import { Client } from "pg";
 import {
   describeTarget,
@@ -27,9 +28,16 @@ const run = async () => {
   const client = new Client({ connectionString });
   await client.connect();
   try {
+    // The socket of the connection: encrypted (a TLSSocket) or not
+    const socket = (client as unknown as { connection: { stream: TLSSocket } })
+      .connection.stream;
     const report = await readDbSecurityReport(
       async <T>(sql: string) => (await client.query(sql)).rows as T[],
       connectionString,
+      {
+        enabled: socket.encrypted === true,
+        version: socket.encrypted === true ? socket.getProtocol() : null,
+      },
     );
     console.log(formatReport(report));
 

@@ -44,9 +44,15 @@ export const describeTarget = (connectionString: string): string => {
   }
 };
 
+// What the client's own socket says about the connection. Read here, and not
+// from the database (pg_stat_ssl), because a provider's proxy such as Neon's
+// ends the TLS of the client, so the database only sees the link behind it.
+export type ClientTls = { enabled: boolean; version: string | null };
+
 export const readDbSecurityReport = async (
   query: Query,
   connectionString: string,
+  tls: ClientTls,
 ): Promise<DbSecurityReport> => {
   const [role] = await query<{
     name: string;
@@ -56,9 +62,6 @@ export const readDbSecurityReport = async (
   }>(
     `SELECT current_user AS name, rolsuper, rolcreaterole, rolcreatedb
        FROM pg_roles WHERE rolname = current_user`,
-  );
-  const [ssl] = await query<{ ssl: boolean; version: string | null }>(
-    `SELECT ssl, version FROM pg_stat_ssl WHERE pid = pg_backend_pid()`,
   );
   const [owned] = await query<{ n: number }>(
     `SELECT count(*)::int AS n FROM pg_tables
@@ -95,7 +98,7 @@ export const readDbSecurityReport = async (
     canCreateInPublicSchema: create.can,
     appTables: tables.total,
     writableAppTables: tables.ok,
-    tls: { enabled: ssl?.ssl ?? false, version: ssl?.version ?? null },
+    tls,
     isLocalHost: hostIsLocal(connectionString),
   };
 };
