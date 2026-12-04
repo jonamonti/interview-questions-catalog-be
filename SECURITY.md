@@ -32,7 +32,8 @@ There is no bug bounty.
 
 ## What is in scope
 
-- The API (`https://interview-questions-catalog-be.onrender.com`) and its code in
+- The API (`https://api.questions-i-got-asked.dev`, also reachable at
+  `https://interview-questions-catalog-be.onrender.com`) and its code in
   this repository: injection, broken access control on the write endpoints, a
   leak of the API key or of data that should not be public, a missing or wrong
   security header, and similar.
