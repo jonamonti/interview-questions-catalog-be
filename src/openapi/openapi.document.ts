@@ -44,7 +44,7 @@ export const openApiDocument = createDocument({
     title: "Interview Questions Catalog API",
     version: "1.0.0",
     description:
-      "Public read endpoints. Write endpoints need the `x-api-key` header. Requests are rate limited per client address; over the limit the API answers 429 with a `Retry-After` header.",
+      "Public read endpoints. Write endpoints need the `x-api-key` header. Requests are rate limited per client address; over the limit the API answers 429 with a `Retry-After` header. Behind the CDN, a request that did not come through it is refused with 403 (FORBIDDEN).",
   },
   components: {
     securitySchemes: {

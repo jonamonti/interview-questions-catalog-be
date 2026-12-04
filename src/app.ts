@@ -7,7 +7,8 @@ import writeAudit from "./middlewares/write-audit";
 import notFoundHandler from "./middlewares/not-found";
 import cors from "cors";
 import helmet from "helmet";
-import { CORS_ORIGINS, TRUST_PROXY } from "./config";
+import { CORS_ORIGINS, ORIGIN_SECRET, TRUST_PROXY } from "./config";
+import createOriginLock from "./middlewares/origin-lock";
 import { SECURITY_TXT } from "./security-txt";
 import {
   authFailureLimiter,
@@ -26,6 +27,9 @@ app.use(requestLogger);
 // Security headers on every response, errors included; it also removes
 // X-Powered-By. The Swagger UI page relaxes the CSP in openapi.routes.ts.
 app.use(helmet());
+// Only traffic that came through the CDN (it adds the secret header). Off when
+// ORIGIN_SECRET is not set.
+if (ORIGIN_SECRET !== undefined) app.use(createOriginLock(ORIGIN_SECRET));
 // Where to report a security problem (RFC 9116)
 app.get("/.well-known/security.txt", (_req, res) => {
   res.type("text/plain; charset=utf-8").send(SECURITY_TXT);

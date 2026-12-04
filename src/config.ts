@@ -37,6 +37,17 @@ if (API_KEY_PREVIOUS !== undefined) {
   }
   assertStrongApiKey("API_KEY_PREVIOUS", API_KEY_PREVIOUS, NODE_ENV);
 }
+// Origin lock (see "Origin lock" in the README): when set, the API only answers
+// requests that carry this value in the x-origin-secret header, which the CDN in
+// front adds. Anyone calling the host address directly, around the CDN and its
+// protections, gets a 403. Empty or missing means no lock (development, tests).
+export const ORIGIN_SECRET = process.env.ORIGIN_SECRET || undefined;
+if (ORIGIN_SECRET !== undefined) {
+  if (ORIGIN_SECRET === API_KEY || ORIGIN_SECRET === API_KEY_PREVIOUS) {
+    throw new Error("ORIGIN_SECRET must be different from the API keys");
+  }
+  assertStrongApiKey("ORIGIN_SECRET", ORIGIN_SECRET, NODE_ENV);
+}
 export const CORS_ORIGINS = (
   process.env.CORS_ORIGINS || "http://localhost:5173"
 )
