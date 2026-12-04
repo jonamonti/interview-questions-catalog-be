@@ -130,6 +130,9 @@ npm run content:load -- --apply           # create and update the questions
 npm run content:load -- --url https://<api-host> --apply
 ```
 
+In production `<api-host>` is `api.questions-i-got-asked.dev`: the `*.onrender.com`
+address answers 403 once the origin lock is on (see "Origin lock").
+
 For a remote API the key comes from `LOAD_API_KEY`, typed so that it stays out
 of files and shell history, and the address must use `https`:
 
