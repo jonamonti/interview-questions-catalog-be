@@ -147,6 +147,35 @@ and removes the warning. Neon's certificates are from a public authority, so it
 works without extra settings. Change it in Render's `DATABASE_URL` only; the
 owner's string used for migrations stays as Neon gives it.
 
+## Cloudflare in front of the site and the API
+
+Everything runs behind Cloudflare (free plan) on `questions-i-got-asked.dev`
+(INT-55, decided 2026-12-04). What is set, and where to change it:
+
+| Layer               | Setting                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DNS                 | The site and `www` are the Workers custom domains. `api` is a CNAME to the Render service, proxied (orange cloud). SSL/TLS mode **Full (strict)**.                                                                                                                                                                                                                                                            |
+| `www`               | Redirect Rule "Redirect from WWW to root": `301` to the apex, path and query kept.                                                                                                                                                                                                                                                                                                                            |
+| Origin lock         | Transform Rule "Modify Request Header" sets `x-origin-secret` for host `api.questions-i-got-asked.dev`; Render's `ORIGIN_SECRET` has the same value. Direct calls to `*.onrender.com` get `403` (README "Origin lock").                                                                                                                                                                                       |
+| Client address      | `TRUST_PROXY=3` (checked 2026-12-04: `ip` is the real visitor, the first address of `xff`; a forged `X-Forwarded-For` is ignored).                                                                                                                                                                                                                                                                            |
+| Cache               | Cache Rule "cache public API reads": `GET` of `/api/questions`, `/api/questions/<id>`, `/api/tags`, `/api/difficulties` on the API host; edge TTL 5 minutes for 2xx, no cache for 4xx and 5xx; browser TTL respects the origin. The `Origin` header is part of the cache key, so each site origin gets its own CORS headers (tested). Writes, `/api/docs`, `security.txt` and `/api/health` are never cached. |
+| Managed rules, bots | Cloudflare Managed Ruleset on; Bot Fight Mode on.                                                                                                                                                                                                                                                                                                                                                             |
+| Writes              | Custom rule "challenge writes to the API": `POST`, `PATCH` and `DELETE` on the API host get a Managed Challenge unless they come from the owner's address (tested from another network: `403`, `cf-mitigated: challenge`).                                                                                                                                                                                    |
+| Edge rate limit     | **Not used.** The free plan cannot exclude the owner's address from a rate limiting rule, and the challenge already stops every write that is not the owner's. The API's own limits stay (README "Rate limiting").                                                                                                                                                                                            |
+
+Things to remember:
+
+- **Fresh data:** after loading or editing questions, visitors can see the old
+  list for up to 5 minutes. For an immediate refresh: Caching, Configuration,
+  **Purge Everything**.
+- **The owner's address changes.** When a write from a terminal returns a
+  challenge page instead of the API's JSON, update the address in the custom
+  rule (Security rules).
+- **Turning the origin lock on or rotating it:** the Cloudflare rule first, then
+  Render's `ORIGIN_SECRET`, or every visitor gets a `403` in between.
+- **Cached reads do not reach Render**, so they are not in the `http.request`
+  logs and do not count against the API's own limits.
+
 ## Logs and alerts
 
 The log events and fields are in the README ("Logs"). On Render they are in the
