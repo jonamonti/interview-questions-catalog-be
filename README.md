@@ -315,13 +315,35 @@ The settings that matter in production, and where each one is checked. The full
 checklist, with the commands to verify every point, is in
 [`docs/production-security.md`](docs/production-security.md).
 
-| Setting        | In production                                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`     | `production`: errors show no stack trace                                                                                              |
-| `DATABASE_URL` | A least-privilege user (not the owner) and `?sslmode=require`; the API refuses to start without TLS. Check it with `npm run db:check` |
-| `API_KEY`      | 32 or more random characters (`openssl rand -hex 32`), different from development, only in the host's settings                        |
-| `CORS_ORIGINS` | Only the real site, no wildcard and no localhost                                                                                      |
-| `TRUST_PROXY`  | `3` on Render                                                                                                                         |
+| Setting         | In production                                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`      | `production`: errors show no stack trace                                                                                              |
+| `DATABASE_URL`  | A least-privilege user (not the owner) and `?sslmode=require`; the API refuses to start without TLS. Check it with `npm run db:check` |
+| `API_KEY`       | 32 or more random characters (`openssl rand -hex 32`), different from development, only in the host's settings                        |
+| `CORS_ORIGINS`  | Only the real site, no wildcard and no localhost                                                                                      |
+| `TRUST_PROXY`   | `3` on Render                                                                                                                         |
+| `ORIGIN_SECRET` | Once the CDN is in front: 32 or more random characters, the same value as the CDN's `x-origin-secret` header (see "Origin lock")      |
+
+### Origin lock
+
+The API can refuse every request that did not come through the CDN, so its
+protections (WAF, bot rules, edge limits) cannot be skipped by calling the host
+address (`*.onrender.com`) directly.
+
+- Set `ORIGIN_SECRET` on the host (`openssl rand -hex 32`, different from the
+  API keys, typed by you and never committed). With it set, a request must carry
+  the same value in the `x-origin-secret` header, or it gets a `403`
+  (`FORBIDDEN`) and a `security.origin_blocked` log line (never the value).
+- `/api/health` stays open, because the host's health check calls the service
+  directly.
+- The CDN adds the header to every request it forwards. In Cloudflare: Rules,
+  Transform Rules, **Modify Request Header**, a rule for the API host that sets
+  the header `x-origin-secret` to the same value.
+- **Order when turning it on:** first the CDN rule, then `ORIGIN_SECRET` on the
+  host. The other way round, every visitor gets a 403 until the rule exists.
+- Rotating it: the same two steps with a new value; there is no second-value
+  window, so expect a few seconds of 403 between them.
+- Not set (development, tests): no lock.
 
 Migrations run on your computer with the owner's connection string, typed with
 `read -s` so it is not left in a file or the shell history.

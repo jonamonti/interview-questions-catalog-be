@@ -95,3 +95,41 @@ describe("config - API keys", () => {
     ).toThrow("must be different");
   });
 });
+
+describe("config - origin lock", () => {
+  it("is off when ORIGIN_SECRET is not set", () => {
+    // ACT & ASSERT
+    expect(
+      load({ ...production, API_KEY: strong }).ORIGIN_SECRET,
+    ).toBeUndefined();
+  });
+
+  it("accepts a strong secret in production", () => {
+    // ACT & ASSERT
+    expect(
+      load({ ...production, API_KEY: strong, ORIGIN_SECRET: other })
+        .ORIGIN_SECRET,
+    ).toBe(other);
+  });
+
+  it("refuses a weak secret in production, without printing it", () => {
+    // ACT
+    let message = "";
+    try {
+      load({ ...production, API_KEY: strong, ORIGIN_SECRET: "weak-secret-x" });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+
+    // ASSERT
+    expect(message).toMatch(/ORIGIN_SECRET/);
+    expect(message).not.toContain("weak-secret-x");
+  });
+
+  it("refuses a secret equal to the API key", () => {
+    // ACT & ASSERT
+    expect(() =>
+      load({ ...production, API_KEY: strong, ORIGIN_SECRET: strong }),
+    ).toThrow(/different/);
+  });
+});
