@@ -270,6 +270,15 @@ In Swagger UI, click **Authorize** and paste your `API_KEY` to try the write
 endpoints. Endpoint details (parameters, bodies, responses, errors) live only
 in the OpenAPI document: `src/openapi/openapi.document.ts`.
 
+**Postman.** There is no collection file in the repository on purpose: a
+hand-exported one would drift from the API, and the OpenAPI document gives the
+same thing, always current. In Postman, choose **Import**, paste the address of
+the raw document (`https://api.questions-i-got-asked.dev/api/openapi.json` for
+production, or the local one above) and Postman builds a collection with every
+endpoint. Put the API key in a variable of your own Postman environment (type
+it there, never in the imported collection) and send it as the `x-api-key`
+header. Do not export or share a collection or environment that contains it.
+
 The docs stay public in production on purpose: the API is a public read API,
 the code is public too, and the document never contains the API key or any
 address of the host or the database. Do not paste the production `API_KEY` into
