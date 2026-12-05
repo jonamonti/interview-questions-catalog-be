@@ -198,9 +198,20 @@ Alerts to set up once. Neither needs code; both need your accounts:
 Render's free plan has no alert on a number of 5xx errors. Until there is one,
 look for `http.error` in the Logs after a deploy and whenever the monitor fires.
 
-| Date | Alert | Where it notifies |
-| ---- | ----- | ----------------- |
-|      |       |                   |
+| Date       | Alert                                                                                                                                                                                   | Where it notifies                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 2026-12-04 | Render health check path `/api/health` (restarts an unhealthy instance)                                                                                                                 | Render                                  |
+| 2026-12-04 | Render notifications for failed deploys and service failures                                                                                                                            | Slack                                   |
+| 2026-12-04 | UptimeRobot HTTP(s) monitor "api.questions-i-got-asked.dev" on `https://api.questions-i-got-asked.dev/api/health`, every 5 minutes. A `503` (database down) or no answer counts as down | Email (the owner's UptimeRobot account) |
+
+The monitor checks the status code, not the text of the answer, because the
+free plan's HTTP(s) monitor has no keyword option. `/api/health` answers `503`
+when the database is unreachable, so a database failure still raises the alert.
+The monitor reaches the API through Cloudflare, like visitors. Its first day
+shows one incident of about 5 minutes right after it was created; the cause was
+not investigated (the free instance wakes slowly after idle time, which is one
+possible reason). If a second one appears, read the Render logs around that
+time.
 
 ## Backups and recovery
 
