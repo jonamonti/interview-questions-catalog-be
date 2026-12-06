@@ -204,14 +204,43 @@ look for `http.error` in the Logs after a deploy and whenever the monitor fires.
 | 2026-12-04 | Render notifications for failed deploys and service failures                                                                                                                            | Slack                                   |
 | 2026-12-04 | UptimeRobot HTTP(s) monitor "api.questions-i-got-asked.dev" on `https://api.questions-i-got-asked.dev/api/health`, every 5 minutes. A `503` (database down) or no answer counts as down | Email (the owner's UptimeRobot account) |
 
-The monitor checks the status code, not the text of the answer, because the
-free plan's HTTP(s) monitor has no keyword option. `/api/health` answers `503`
-when the database is unreachable, so a database failure still raises the alert.
-The monitor reaches the API through Cloudflare, like visitors. Its first day
-shows one incident of about 5 minutes right after it was created; the cause was
-not investigated (the free instance wakes slowly after idle time, which is one
-possible reason). If a second one appears, read the Render logs around that
-time.
+### Uptime monitors (INT-62)
+
+All on UptimeRobot's free plan, every 5 minutes, alerting by email. UptimeRobot
+confirms a failure from a second provider before it alerts, so one failed
+request does not send an email, and it sends a recovery email when the check
+passes again.
+
+| Monitor                         | Checks                                                        | Down when                                                  |
+| ------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------- |
+| `api.questions-i-got-asked.dev` | HTTP(s) on `https://api.questions-i-got-asked.dev/api/health` | a non-2xx answer (503 = database down) or no answer        |
+| `Site home`                     | Keyword on `https://questions-i-got-asked.dev/`               | the page is not 200 or lacks `Interview Questions Catalog` |
+| `Site deep link`                | Keyword on `https://questions-i-got-asked.dev/questions/32`   | the same; it checks the SPA fallback                       |
+
+Notes:
+
+- The API monitor checks the status code, not the text of the answer: the free
+  plan's HTTP(s) monitor has no keyword check. `/api/health` answers `503`
+  when the database is unreachable, so that case still alerts.
+- The only word a keyword monitor can use on the site is the title in
+  `index.html`, because the questions are drawn by JavaScript. The SPA fallback
+  answers `200` for any path, so the deep-link monitor proves the fallback
+  works, but it cannot notice a missing question.
+- The monitors reach the site and the API through Cloudflare, like visitors.
+  They pass Bot Fight Mode and the WAF rules.
+- **Tested 2026-12-06:** a temporary monitor on a path that returns 404 sent
+  `Monitor is DOWN` (root cause `HTTP 404 - Not Found`); after the URL was
+  corrected, `Monitor is UP` followed. The temporary monitor was deleted.
+- **One real incident so far:** 2026-12-04 21:21 (local, UTC-3), about 5
+  minutes, `HTTP 502 - Bad Gateway` on `/api/health`, seen from N. Virginia. The
+  cause was not proven; a restart of the free instance, for example during a
+  deploy, would produce it. If it repeats outside deploys, read the Render logs
+  around that time.
+- **Expiry:** the TLS certificates (both expire in March 2027) are renewed by
+  Cloudflare, and a failed renewal turns the site monitors Down. The domain
+  registration renews on **2027-11-03** (Cloudflare Registrar); put a calendar reminder about a month before it
+  (around 2027-10-03) and check that auto-renew is on. UptimeRobot's own domain and SSL
+  expiry monitoring is a paid feature and is not used.
 
 ## Backups and recovery
 
