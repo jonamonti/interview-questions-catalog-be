@@ -260,15 +260,13 @@ validate requests, so it cannot drift from the code.
 - Interactive docs (Swagger UI): `http://localhost:3000/api/docs`
 - Raw document (import it into Postman): `http://localhost:3000/api/openapi.json`
 
-| Endpoint              | Access      | What it does                                |
-| --------------------- | ----------- | ------------------------------------------- |
-| `GET /api/health`     | public      | API and database status                     |
-| `GET /api/questions`  | public      | Paginated list of questions with their tags |
-| `POST /api/questions` | `x-api-key` | Create a question and attach tags by name   |
+Every endpoint, with its parameters, bodies, responses and errors, is listed
+only in the OpenAPI document (there is no table here that could go out of date).
+Reads are public; the writes (`POST`, `PATCH`, `DELETE`) need the `x-api-key`
+header.
 
 In Swagger UI, click **Authorize** and paste your `API_KEY` to try the write
-endpoints. Endpoint details (parameters, bodies, responses, errors) live only
-in the OpenAPI document: `src/openapi/openapi.document.ts`.
+endpoints. The document is built in `src/openapi/openapi.document.ts`.
 
 **Postman.** There is no collection file in the repository on purpose: a
 hand-exported one would drift from the API, and the OpenAPI document gives the
