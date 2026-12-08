@@ -242,6 +242,28 @@ Notes:
   (around 2027-10-03) and check that auto-renew is on. UptimeRobot's own domain and SSL
   expiry monitoring is a paid feature and is not used.
 
+## Browser error tracking (INT-61)
+
+A JavaScript error in a visitor's browser is sent to Sentry (free Developer
+plan, project `interview-questions-catalog-fe`, organisation `jona-monti`). The
+code and the build variables are described in the frontend README ("Error
+tracking"). What matters for operating it:
+
+| Point                   | Setting                                                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Alerts                  | Sentry's default rule emails the owner when a new issue appears. Tested 2026-12-08: the email arrived 23 seconds after the first event, with the readable stack and release.                                                                             |
+| Release                 | Every event carries the deployed commit (`WORKERS_CI_COMMIT_SHA`), so a new issue can be tied to the deploy that caused it.                                                                                                                              |
+| Source maps             | Uploaded by the Cloudflare build with the secret `SENTRY_AUTH_TOKEN`, then deleted from `dist`; the build fails if one is left. Checked: the `.map` URLs return the app, not a map.                                                                      |
+| Content Security Policy | `connect-src` gets the host of the Sentry DSN at build time; the CSP stays enforced (0 violations in the live test).                                                                                                                                     |
+| Privacy                 | No user, cookies, headers, query strings, tracing or replay are sent (explicit settings in the code). The organisation setting **Prevent Storing of IP Addresses** is on. Sentry still shows a coarse location (city, country) derived from the address. |
+| Blockers                | Some ad and privacy blockers refuse the connection to Sentry, so those visitors' errors are lost.                                                                                                                                                        |
+| Test                    | Open `https://questions-i-got-asked.dev/sentry-test`: it crashes on purpose, shows the fallback screen and creates the issue "Sentry test error (INT-61)".                                                                                               |
+
+The one secret, `SENTRY_AUTH_TOKEN`, lives only in Cloudflare's build secrets.
+If stack traces in Sentry come out minified, look for a
+`[sentry-vite-plugin] Error` line in the Cloudflare build log (an expired token
+or a Sentry outage; the deploy still goes out, without maps).
+
 ## Backups and recovery
 
 - **Neon history.** Neon keeps a history of the database (point in time restore)
