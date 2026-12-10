@@ -2,6 +2,9 @@
 
 Express + TypeScript API for the interview questions catalog.
 
+**Live site:** [questions-i-got-asked.dev](https://questions-i-got-asked.dev/?utm_source=github&utm_medium=referral&utm_campaign=job-search-2026&utm_content=readme-be)
+**API documentation:** [api.questions-i-got-asked.dev/api/docs](https://api.questions-i-got-asked.dev/api/docs/)
+
 ## Prerequisites
 
 - Node.js 22 (`engines` in `package.json`; CI and the host use the same major version, so production runs what the tests run)
