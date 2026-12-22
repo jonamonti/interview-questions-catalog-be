@@ -25,7 +25,7 @@ export const assertSecureDatabaseUrl = (
   const sslmode = url.searchParams.get("sslmode");
   if (sslmode === null || !TLS_MODES.includes(sslmode)) {
     throw new Error(
-      "In production DATABASE_URL must ask for TLS: add ?sslmode=require to the connection string",
+      "In production DATABASE_URL must ask for TLS: add ?sslmode=verify-full (or at least require) to the connection string",
     );
   }
 };

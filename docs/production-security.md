@@ -109,8 +109,9 @@ read and write rows.
    ```
 
 3. In Render, open the service, **Environment**, and change `DATABASE_URL`:
-   keep the host, database and `?sslmode=require`, and replace only the user
-   (`interview_app`) and the password. Save; Render redeploys.
+   keep the host and database, set `?sslmode=verify-full` (Neon's string says
+   `require`; see "In production the API will not start without TLS" below), and
+   replace only the user (`interview_app`) and the password. Save; Render redeploys.
 
 4. Check it, with the new connection string typed as above:
 

@@ -332,14 +332,14 @@ The settings that matter in production, and where each one is checked. The full
 checklist, with the commands to verify every point, is in
 [`docs/production-security.md`](docs/production-security.md).
 
-| Setting         | In production                                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`      | `production`: errors show no stack trace                                                                                              |
-| `DATABASE_URL`  | A least-privilege user (not the owner) and `?sslmode=require`; the API refuses to start without TLS. Check it with `npm run db:check` |
-| `API_KEY`       | 32 or more random characters (`openssl rand -hex 32`), different from development, only in the host's settings                        |
-| `CORS_ORIGINS`  | Only the real site, no wildcard and no localhost                                                                                      |
-| `TRUST_PROXY`   | `3` on Render                                                                                                                         |
-| `ORIGIN_SECRET` | Once the CDN is in front: 32 or more random characters, the same value as the CDN's `x-origin-secret` header (see "Origin lock")      |
+| Setting         | In production                                                                                                                                                                           |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`      | `production`: errors show no stack trace                                                                                                                                                |
+| `DATABASE_URL`  | A least-privilege user (not the owner) and `?sslmode=verify-full` (Neon's own strings say `require`: change it); the API refuses to start without TLS. Check it with `npm run db:check` |
+| `API_KEY`       | 32 or more random characters (`openssl rand -hex 32`), different from development, only in the host's settings                                                                          |
+| `CORS_ORIGINS`  | Only the real site, no wildcard and no localhost                                                                                                                                        |
+| `TRUST_PROXY`   | `3` on Render                                                                                                                                                                           |
+| `ORIGIN_SECRET` | Once the CDN is in front: 32 or more random characters, the same value as the CDN's `x-origin-secret` header (see "Origin lock")                                                        |
 
 ### Origin lock
 
