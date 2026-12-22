@@ -206,7 +206,7 @@ look for `http.error` in the Logs after a deploy and whenever the monitor fires.
 | 2026-12-04 | Render notifications for failed deploys and service failures                                                                                                                            | Slack                                   |
 | 2026-12-04 | UptimeRobot HTTP(s) monitor "api.questions-i-got-asked.dev" on `https://api.questions-i-got-asked.dev/api/health`, every 5 minutes. A `503` (database down) or no answer counts as down | Email (the owner's UptimeRobot account) |
 
-### What ran the database out of hours (INT-79, 2026-12-21)
+### What ran the database out of hours (INT-80, 2026-12-21)
 
 The free Neon plan gives **100 compute hours a month per project**. A database
 that is awake all day uses about 6 a day, so it lasts about 17 days. Neon puts the

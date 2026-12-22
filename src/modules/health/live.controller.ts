@@ -7,7 +7,7 @@ import type { LiveResponse } from "./schemas/live-response.schema";
 // The host's health check and the uptime monitor call this every few seconds or
 // minutes. When they called /api/health instead, each call ran a query, so the
 // free database never went to sleep and used up its monthly compute hours
-// (2026-12-21, INT-79). /api/health stays the check that includes the database,
+// (2026-12-21, INT-80). /api/health stays the check that includes the database,
 // and is called rarely.
 const liveController: RequestHandler = (_req, res) => {
   const body: SuccessResponse<LiveResponse> = {

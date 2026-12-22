@@ -203,7 +203,7 @@ curl -i localhost:3000/api/health
 process is running and **never touches the database**: use it for any check that
 runs often (the host's health check, an uptime monitor). A database that is queried
 every few minutes never goes to sleep, and the free Neon plan ran out of compute
-hours that way (INT-79, see `docs/production-security.md`).
+hours that way (INT-80, see `docs/production-security.md`).
 
 ### Response format
 
