@@ -7,8 +7,13 @@ import { logger } from "../utils/logger";
 import { requestPath } from "../utils/request-path";
 
 export const ORIGIN_SECRET_HEADER = "x-origin-secret";
-// The host's own health check calls the service directly, without the CDN
-export const ORIGIN_LOCK_EXEMPT_PATH = "/api/health";
+// The host's own health check calls the service directly, without the CDN. Both
+// health paths are open: /api/health (with the database) and /api/health/live
+// (without it).
+export const ORIGIN_LOCK_EXEMPT_PATHS: readonly string[] = [
+  "/api/health",
+  "/api/health/live",
+];
 
 const hash = (value: string) => createHash("sha256").update(value).digest();
 
@@ -20,7 +25,7 @@ const hash = (value: string) => createHash("sha256").update(value).digest();
 const createOriginLock = (secret: string): RequestHandler => {
   const expected = hash(secret);
   return (req, _res, next) => {
-    if (requestPath(req) === ORIGIN_LOCK_EXEMPT_PATH) return next();
+    if (ORIGIN_LOCK_EXEMPT_PATHS.includes(requestPath(req))) return next();
 
     const provided = req.header(ORIGIN_SECRET_HEADER);
     const isValid =
