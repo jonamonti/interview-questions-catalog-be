@@ -5,6 +5,7 @@ import {
   successResponseSchema,
 } from "../common/schemas/api-response.schema";
 import { healthResponseSchema } from "../modules/health/schemas/health-response.schema";
+import { liveResponseSchema } from "../modules/health/schemas/live-response.schema";
 import { difficultyListResponseSchema } from "../modules/difficulty/schemas/difficulty-list-response.schema";
 import { tagListResponseSchema } from "../modules/tag/schemas/tag-list-response.schema";
 import { createQuestionSchema } from "../modules/question/schemas/create-question.schema";
@@ -65,6 +66,22 @@ export const openApiDocument = createDocument({
           },
           "429": tooManyRequests,
           "503": errorResponse("Database is unreachable"),
+        },
+      },
+    },
+    "/api/health/live": {
+      get: {
+        tags: ["Health"],
+        summary:
+          "Check that the API is running (does not query the database; for frequent checks)",
+        responses: {
+          "200": {
+            description: "The API process is running",
+            content: json(
+              successResponseSchema("LiveResponse", liveResponseSchema),
+            ),
+          },
+          "429": tooManyRequests,
         },
       },
     },

@@ -1,0 +1,30 @@
+name: Database health
+
+# Calls /api/health, which runs a query on the database, every 6 hours, and fails
+# (GitHub emails the person who last changed this file) when the API or the
+# database does not answer. It replaces the 5-minute uptime check on that path:
+# a database that is queried every few minutes never goes to sleep, and the free
+# Neon plan ran out of compute hours that way on 2026-12-21 (INT-80). The fast
+# checks (Render's health check, UptimeRobot) use /api/health/live, which does
+# not touch the database.
+
+on:
+  schedule:
+    # Not on the hour, when the shared runners are busiest
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the API, with the database
+        # The free host can take about a minute to wake up
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --max-time 120 --retry 2 --retry-delay 30 --retry-all-errors \
+            https://api.questions-i-got-asked.dev/api/health \
+            | tee /dev/stderr | grep -q '"database":"connected"'

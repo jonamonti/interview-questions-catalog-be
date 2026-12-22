@@ -26,6 +26,7 @@ describe("app - routing and errors", () => {
     expect(Object.keys(response.body.paths)).toEqual(
       expect.arrayContaining([
         "/api/health",
+        "/api/health/live",
         "/api/questions",
         "/api/questions/{id}",
         "/api/tags",

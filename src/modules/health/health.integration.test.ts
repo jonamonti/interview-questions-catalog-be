@@ -18,3 +18,18 @@ describe("GET /api/health", () => {
     });
   });
 });
+
+describe("GET /api/health/live", () => {
+  it("returns 200 and says the service is running", async () => {
+    // ACT
+    const response = await request(app).get("/api/health/live");
+
+    // ASSERT
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      success: true,
+      message: "Service is running",
+      data: { status: "ok" },
+    });
+  });
+});

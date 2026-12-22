@@ -20,6 +20,8 @@ const buildApp = () => {
   });
   app.use(createOriginLock(secret));
   app.get("/api/health", (_req, res) => void res.json({ ok: true }));
+  app.get("/api/health/live", (_req, res) => void res.json({ ok: true }));
+  app.get("/api/health/other", (_req, res) => void res.json({ ok: true }));
   app.get("/api/questions", (_req, res) => void res.json({ ok: true }));
   app.post("/api/questions", (_req, res) => void res.status(201).json({}));
   app.use(errorHandler);
@@ -89,6 +91,16 @@ describe("origin lock", () => {
 
     // ASSERT
     expect(response.status).toBe(200);
+  });
+
+  it("leaves the live check open too, and only the two health paths", async () => {
+    // ACT
+    const live = await request(buildApp()).get("/api/health/live");
+    const other = await request(buildApp()).get("/api/health/other");
+
+    // ASSERT
+    expect(live.status).toBe(200);
+    expect(other.status).toBe(403);
   });
 
   it("does not let a query string open the exempt path", async () => {

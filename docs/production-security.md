@@ -24,7 +24,7 @@ the API key into a file, a chat or the shell history: type them with `read -s`.
 | Writes need the key                                           | `POST`, `PATCH` and `DELETE` without or with a wrong key answer `401`                                                                                                                                                           | `curl -s -o /dev/null -w "%{http_code}" -X POST https://<api-host>/api/questions`                                                             |
 | `/api/docs`, `openapi.json`                                   | Public on purpose (decision below)                                                                                                                                                                                              | `curl -sI https://<api-host>/api/docs`                                                                                                        |
 | Health check                                                  | Shows only `status` and `database`                                                                                                                                                                                              | `curl -s https://<api-host>/api/health`                                                                                                       |
-| `ORIGIN_SECRET` set, direct calls to `*.onrender.com` refused | The API answers 403 to a request without the `x-origin-secret` header (`/api/health` stays open)                                                                                                                                | `curl -i https://<service>.onrender.com/api/questions` gives 403; the same path on the API's own domain gives 200                             |
+| `ORIGIN_SECRET` set, direct calls to `*.onrender.com` refused | The API answers 403 to a request without the `x-origin-secret` header (`/api/health` and `/api/health/live` stay open)                                                                                                          | `curl -i https://<service>.onrender.com/api/questions` gives 403; the same path on the API's own domain gives 200                             |
 | `TRUST_PROXY=3`                                               | The `ip` field of the `http.request` log is the first address of `xff` (checked 2026-12-04 behind the Cloudflare proxy) (see "Rate limiting" in the README)                                                                     | Render logs                                                                                                                                   |
 | Two-factor authentication                                     | On GitHub, Render, Neon, Cloudflare and Linear                                                                                                                                                                                  | Each account's security settings                                                                                                              |
 
@@ -186,12 +186,14 @@ trying keys), `security.write` (every change to the data, with the new id) and
 Alerts to set up once. Neither needs code; both need your accounts:
 
 1. **Render:** in the service's **Settings**, set **Health Check Path** to
-   `/api/health`, so Render restarts the service when the check fails. In the
+   `/api/health/live` (not `/api/health`, see "What ran the database out of hours"
+   below), so Render restarts the service when the check fails. In the
    workspace **Notifications**, turn on the emails for a failed deploy and for a
    service that is not healthy.
 2. **An uptime monitor** (for example UptimeRobot, which has a free plan): an
-   HTTPS monitor on `https://<api-host>/api/health` that checks every 5 minutes
-   for the text `"database":"connected"` and sends an email when it fails. Note
+   HTTPS monitor on `https://<api-host>/api/health/live` that checks every 5 minutes
+   and sends an email when it fails. The database is checked by the scheduled
+   workflow `db-health.yml` (every 6 hours). Note
    that a check every 5 minutes also keeps the free instance awake, which uses
    most of the free monthly hours of one service.
 
@@ -203,6 +205,27 @@ look for `http.error` in the Logs after a deploy and whenever the monitor fires.
 | 2026-12-04 | Render health check path `/api/health` (restarts an unhealthy instance)                                                                                                                 | Render                                  |
 | 2026-12-04 | Render notifications for failed deploys and service failures                                                                                                                            | Slack                                   |
 | 2026-12-04 | UptimeRobot HTTP(s) monitor "api.questions-i-got-asked.dev" on `https://api.questions-i-got-asked.dev/api/health`, every 5 minutes. A `503` (database down) or no answer counts as down | Email (the owner's UptimeRobot account) |
+
+### What ran the database out of hours (INT-80, 2026-12-21)
+
+The free Neon plan gives **100 compute hours a month per project**. A database
+that is awake all day uses about 6 a day, so it lasts about 17 days. Neon puts the
+compute to sleep after 5 minutes without a query, but three things queried it
+all day: Render's health check and the UptimeRobot API monitor (both on
+`/api/health`, which runs `SELECT 1`), and the "Site deep link" monitor on
+`/questions/32` (the Worker fetches that question from the API). By 2026-12-21
+the project had used 110 hours, Neon switched the compute off and every query
+failed with error 53000 ("exceeded the quota"); `/api/health` answered 503 and the
+site showed no questions.
+
+Rules from this:
+
+- Anything that runs more often than every few hours uses `/api/health/live`
+  (no database) or a page that makes no API call (`/privacy`).
+- `/api/health` (with the database) is called by `db-health.yml` every 6 hours,
+  and by hand.
+- Look at **Neon, Projects, Compute** in the first week of each month: it should
+  be far below 100 hours.
 
 ### Dependency audit and overrides
 
@@ -224,11 +247,11 @@ confirms a failure from a second provider before it alerts, so one failed
 request does not send an email, and it sends a recovery email when the check
 passes again.
 
-| Monitor                         | Checks                                                        | Down when                                                  |
-| ------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------- |
-| `api.questions-i-got-asked.dev` | HTTP(s) on `https://api.questions-i-got-asked.dev/api/health` | a non-2xx answer (503 = database down) or no answer        |
-| `Site home`                     | Keyword on `https://questions-i-got-asked.dev/`               | the page is not 200 or lacks `Interview Questions Catalog` |
-| `Site deep link`                | Keyword on `https://questions-i-got-asked.dev/questions/32`   | the same; it checks the SPA fallback                       |
+| Monitor                         | Checks                                                             | Down when                                                                                |
+| ------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `api.questions-i-got-asked.dev` | HTTP(s) on `https://api.questions-i-got-asked.dev/api/health/live` | a non-2xx answer or no answer (the database is checked every 6 hours by `db-health.yml`) |
+| `Site home`                     | Keyword on `https://questions-i-got-asked.dev/`                    | the page is not 200 or lacks `Interview Questions Catalog`                               |
+| `Site deep link`                | Keyword on `https://questions-i-got-asked.dev/privacy`             | the same; it checks the SPA fallback without calling the API                             |
 
 Notes:
 

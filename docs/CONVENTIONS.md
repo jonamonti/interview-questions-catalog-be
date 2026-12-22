@@ -142,7 +142,7 @@ status, Prisma `P2002` -> 409, `P2025` -> 404, `P2003` -> 409, anything else ->
 - Reads are public. POST / PATCH / DELETE go through the API-key middleware
   (`x-api-key` header, compared in constant time). A missing and a wrong key
   both return 401, so a caller learns nothing about the key.
-- Health check: `GET /api/health` (also reports whether the database is reachable).
+- Health checks: `GET /api/health/live` (the process only, no database; for frequent checks) and `GET /api/health` (also queries the database; call it rarely, see INT-80).
 - Every endpoint is documented in `src/openapi/openapi.document.ts`, built from
   the Zod schemas and served at `/api/docs` and `/api/openapi.json`. Response
   schemas carry `.meta({ id })`, and format functions return the inferred type so

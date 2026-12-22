@@ -199,7 +199,11 @@ curl -i localhost:3000/api/health
 ```
 
 `GET /api/health` returns `200` when the API and the database are reachable and
-`503` when the database is down.
+`503` when the database is down. `GET /api/health/live` returns `200` whenever the
+process is running and **never touches the database**: use it for any check that
+runs often (the host's health check, an uptime monitor). A database that is queried
+every few minutes never goes to sleep, and the free Neon plan ran out of compute
+hours that way (INT-80, see `docs/production-security.md`).
 
 ### Response format
 
@@ -347,7 +351,7 @@ address (`*.onrender.com`) directly.
   API keys, typed by you and never committed). With it set, a request must carry
   the same value in the `x-origin-secret` header, or it gets a `403`
   (`FORBIDDEN`) and a `security.origin_blocked` log line (never the value).
-- `/api/health` stays open, because the host's health check calls the service
+- `/api/health` and `/api/health/live` stay open, because the host's health check calls the service
   directly.
 - The CDN adds the header to every request it forwards. In Cloudflare: Rules,
   Transform Rules, **Modify Request Header**, a rule for the API host that sets
