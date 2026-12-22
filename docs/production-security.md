@@ -227,6 +227,19 @@ Rules from this:
 - Look at **Neon, Projects, Compute** in the first week of each month: it should
   be far below 100 hours.
 
+### Dependency audit and overrides
+
+CI runs `npm audit --omit=dev --audit-level=high` and fails on a high advisory in a
+package that ships. A new advisory can turn every branch red overnight, with no
+code change. When the fix is a newer version of something deeper in the tree, the
+`overrides` block in `package.json` pins it, and this list says why (remove an
+entry when the package that needs it has released a fix):
+
+| Override        | Why                                                                                                                                                                                                                       | Added      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `effect 3.22.5` | a patched version, added with the audit in CI (INT-48)                                                                                                                                                                    | INT-48     |
+| `mysql2 3.27.0` | GHSA-f763-mv98-7rv9 (SQL injection under MySQL's `NO_BACKSLASH_ESCAPES`), published 2026-12-21. `prisma` 7.10.1 pulls in `mysql2` 3.24.4. This API only uses PostgreSQL, so it was not reachable, but the audit is strict | 2026-12-22 |
+
 ### Uptime monitors (INT-62)
 
 All on UptimeRobot's free plan, every 5 minutes, alerting by email. UptimeRobot
