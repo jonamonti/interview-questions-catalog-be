@@ -31,7 +31,7 @@ describe("assertSecureDatabaseUrl", () => {
   ])("refuses %s in production", (_name, url) => {
     // ACT & ASSERT
     expect(() => assertSecureDatabaseUrl(url, "production")).toThrow(
-      "sslmode=require",
+      "sslmode=verify-full",
     );
   });
 
