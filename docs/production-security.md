@@ -228,6 +228,30 @@ Rules from this:
 - Look at **Neon, Projects, Compute** in the first week of each month: it should
   be far below 100 hours.
 
+### Moving to a new database (done 2026-12-22, INT-80)
+
+The steps that worked, in order: create the Neon project (same region); run
+`prisma migrate deploy` with the owner's string (typed with `read -s`, one line at
+a time: pasting several lines at once makes the next lines the "password"); create
+the `interview_app` user (above); put the new string in Render with
+`?sslmode=verify-full`; check with `npm run db:check`; load the questions with
+`npm run content:load -- --url https://<api-host> --apply`.
+
+Things that went wrong, so they are not a surprise next time:
+
+- **The write rule in Cloudflare** ("challenge writes to the API") blocks the
+  terminal when the owner's address has changed: `403`, `cf-mitigated: challenge`.
+  Update the address in the rule first.
+- **`401` with `wrong_key`** in the Render log (`security.auth_failed`) means the
+  key typed in the terminal is not the `API_KEY` in Render. Copy it from Render's
+  Environment tab; do not change the one in Render.
+- **Question ids change.** The ids are numbers handed out by the database, and a
+  new database starts again at 1: every question moved down by one (the old
+  catalog started at 2 because id 1 had been deleted), so `/questions/32` became
+  `/questions/31` and an old link now opens another question or a 404. Do not
+  hard-code an id in a monitor, a doc or a shared link when a title or `/privacy`
+  would do, and request indexing again for any question address Google had.
+
 ### Dependency audit and overrides
 
 CI runs `npm audit --omit=dev --audit-level=high` and fails on a high advisory in a
