@@ -7,6 +7,13 @@ name: Database health
 # Neon plan ran out of compute hours that way on 2026-12-21 (INT-80). The fast
 # checks (Render's health check, UptimeRobot) use /api/health/live, which does
 # not touch the database.
+#
+# It calls the host's own address (the repository secret DB_HEALTH_URL, for
+# example https://<service>.onrender.com/api/health), not the public domain:
+# Cloudflare shows GitHub's servers a bot challenge ("Just a moment...") and the
+# check could never pass. /api/health is the one path the origin lock leaves open
+# for direct calls (README, "Origin lock"). The secret keeps the host's address
+# out of the repository.
 
 on:
   schedule:
@@ -22,9 +29,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Ask the API, with the database
+        env:
+          HEALTH_URL: ${{ secrets.DB_HEALTH_URL }}
         # The free host can take about a minute to wake up
         run: |
+          if [ -z "$HEALTH_URL" ]; then
+            echo "The repository secret DB_HEALTH_URL is not set (see the comment at the top of this file)." >&2
+            exit 1
+          fi
           curl --fail-with-body --silent --show-error \
             --max-time 120 --retry 2 --retry-delay 30 --retry-all-errors \
-            https://api.questions-i-got-asked.dev/api/health \
+            "$HEALTH_URL" \
             | tee /dev/stderr | grep -q '"database":"connected"'
