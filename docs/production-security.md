@@ -194,7 +194,9 @@ Alerts to set up once. Neither needs code; both need your accounts:
 2. **An uptime monitor** (for example UptimeRobot, which has a free plan): an
    HTTPS monitor on `https://<api-host>/api/health/live` that checks every 5 minutes
    and sends an email when it fails. The database is checked by the scheduled
-   workflow `db-health.yml` (every 6 hours). Note
+   workflow `db-health.yml` (every 6 hours; it calls the host's own `onrender.com`
+   address from the secret `DB_HEALTH_URL`, because Cloudflare challenges GitHub's
+   servers). Note
    that a check every 5 minutes also keeps the free instance awake, which uses
    most of the free monthly hours of one service.
 
